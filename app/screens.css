@@ -4084,6 +4084,17 @@ body:has(.app-shell) .assistant-message {
   margin-top: var(--s4);
   gap: var(--s2);
 }
+/* A choice shows its whole text: a long job title and site wrap onto a second line instead of being cut. */
+.assistant-message .agent-chips .button {
+  height: auto;
+  min-height: 40px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  justify-content: flex-start;
+  padding-block: var(--s2);
+}
 .assistant-message .row {
   margin-top: var(--s4);
   gap: var(--s2);
@@ -5513,6 +5524,10 @@ body:has(.app-shell) .assistant-input-row .assistant-control.assistant-control:n
   align-items: flex-start;
   gap: 8px;
   margin-block: 6px;
+}
+.chat-filed {
+  margin: 4px 0;
+  font-size: var(--t-meta);
 }
 .chat-starters p {
   margin: 0 0 2px;

@@ -24,6 +24,7 @@ import { setMySetting } from './personalsettings';
 import { prepareClientVisit, visitSlotChoices, selectedVisitChoice } from './client-visits';
 import { reportEmergency } from './emergencies';
 import { noteTargets } from '../agent/note-target';
+import { fixedAnswer } from '../agent/fixed-answers';
 import { fixJobTitles, jobsSeen } from '../agent/job-labels';
 import { safetyLine } from '../emergency';
 import { brokenReply, detectIntent, quickLookup, quickAnswer, countAnswer, clientCountQuestion, topClientsQuestion } from '../agent/data-answers';
@@ -205,6 +206,12 @@ async function assistantInner(user:string,ws:string,body:unknown,offers:RefusalO
  }
  const readIntent=operationalIntent(resolvedQuestion);
  if(readIntent){const reply=await operationalAnswer(user,ws,readIntent,(await getPreferences(user)).language);return {available:true,reply,quick:true,localized:true};}
+ // Dec 7: who is free, moving a job named in words and when the visit is answer from app data, never a guess or a Yes/Change card.
+ const fixedWho=await inWorkspace(user,ws,async c=>({role:c.role as string,office:c.role==='staff'&&c.staff_kind==='office',timezone:String((await c.db.query('SELECT timezone FROM workspaces WHERE id=$1',[ws])).rows[0]?.timezone??'Asia/Dubai')}));
+ const fixed=await fixedAnswer({user,ws,scope:'read',kind:'assistant'},d.messages.map(m=>m.role==='user'?{...m,content:resolveWords(m.content,words)}:m),{...fixedWho,language:(await getPreferences(user)).language});
+ if(fixed&&'reply' in fixed)return {available:true,quick:true,...fixed};
+ const rewrite=fixed&&'rewrite' in fixed?fixed.rewrite:undefined;
+ const fixedCall=fixed&&'call' in fixed?fixed.call:undefined;
  const selected=await selectedVisitChoice(user,ws,question);if(selected)return selected;
  if((await getPreferences(user)).language?.startsWith('en')&&/^(?:what needs attention|what do I need to do|what is waiting|show unread messages)[?.!]*$/i.test(question)){const a=await needsAttention(user,ws);return {available:true,reply:attentionReply(a)};}
  // AGENT12: job counts and the client refusal answer from fixed words in his language, before any AI.
@@ -244,7 +251,7 @@ async function assistantInner(user:string,ws:string,body:unknown,offers:RefusalO
  // the phone gives up at 48 s with a friendly line, so the server always answers first).
  const evidenceReply=()=>readEvidenceAnswer(history.flatMap(m=>m.role==='result'&&tools[m.name]&&!tools[m.name].write?[m.result]:[]),preferences.language);
  const timeoutReply=()=>({available:true,reply:evidenceReply()??failureWords(preferences.language,UNANSWERED),localized:true});
- const assignment=await assignmentRequest({user,ws,scope:'read',kind:'assistant'},question,role,office,timezone);
+ const assignment=fixedCall?{call:fixedCall}:await assignmentRequest({user,ws,scope:'read',kind:'assistant'},rewrite??question,role,office,timezone);
  if(assignment&&'question' in assignment)return {available:true,reply:choiceWords(preferences.language)('What visit date and time should I use?'),localized:true};
  for(let i=0;i<10;i++){
   // Check before company-memory audit writes and provider work in this iteration.
@@ -296,7 +303,8 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
      if(role==='client'&&order?.created_by!==user)return {available:true,reply:failureWords((await getPreferences(user)).language,'You can save a note only on a request you raised. Nothing was saved.'),localized:true};
      const {jobs,matches}=await noteTargets(user,ws,d.messages.filter(m=>m.role==='user').map(m=>m.content));
      if(matches.length!==1||matches[0].id!==order?.id){
-      const options=(matches.length?matches:jobs).slice(0,2).map(j=>`Job #${j.order_number} ${plainAssistantReply(j.title)}`.slice(0,30));
+      // Each choice shows the whole job number, title and site (Dec 7: "Job #2 Service rooftop ventila" was cut at 30 letters).
+      const options=(matches.length?matches:jobs).slice(0,2).map(j=>`Job #${j.order_number} ${plainAssistantReply(j.title)}${(j as {site_name?:string|null}).site_name?`, ${(j as {site_name?:string|null}).site_name}`:''}`);
       if(options.length<2)options.push('Give a job number','Change my note');
       const result=await callTool(c,'ask_choice',{question:'Which job do you mean?',options:options.slice(0,3)});
       const choice=(result.structuredContent as any).result;

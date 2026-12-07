@@ -36,10 +36,16 @@ export function choiceWords(language?:string|null) {
 }
 export function choicePrompt(language?:string|null) {
  const word=choiceWords(language);
- return `For ask_choice, write exactly one short question in the reply language, including the question field of the tool. For Yes and Change answers use these exact tap labels: ${JSON.stringify([word('Yes'),word('Change')])}. Keep job numbers and names unchanged. Other answers must also use the reply language.`;
+ return `For ask_choice, write exactly one short question in the reply language, including the question field of the tool. Use ask_choice only to pick between real options, such as jobs (number, title and site) or people. Never use it to ask permission or to confirm: a change gets its own confirm card, and a question gets a direct answer from the read tools. Keep job numbers and names unchanged. Other answers must also use the reply language.`;
 }
+/** Yes, No and Change belong only on a real change card, never as tap answers to a question (Dec 7 live check). */
+const CONFIRM_WORDS=/^(?:yes|no|ok|okay|change|confirm|cancel|go ahead|not now|نعم|لا|تغيير|موافق|إلغاء)$/i;
+export const confirmOnly=(options:string[])=>options.filter(o=>!CONFIRM_WORDS.test(o.trim().replace(/[.!؟?]+$/u,'')));
 export function localizedChoice(q:{question:string;options:string[]},language?:string|null) {
  const word=choiceWords(language);
+ const localWords=new Set(['Yes','No','Change','Not now','Yes, go ahead'].map(word));
+ const real=confirmOnly(q.options).filter(o=>!localWords.has(o.trim()));
+ q={...q,options:real};
  const localized=!!files[language??'']&&!isEnglish(language??'en-IN');
  let reply=word(q.question);
  // If the model ignores the language instruction, keep the choices and ask safely.
