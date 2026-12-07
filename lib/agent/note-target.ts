@@ -9,7 +9,7 @@ export async function noteTargets(user:string,ws:string,messages:string[]) {
    AND ($2::text<>'technician' OR w.assignee_id=$3) ORDER BY w.order_number`,[ws,c.role,user])).rows;
   // A new target replaces earlier choices. A bare save this may refer to the prior request.
   const said=messages.findLast(m=>!/^\s*save this[.!?]*\s*$/i.test(m))??messages.at(-1)??'';
-  const numbers=[...said.matchAll(/\bWO\s*#?\s*(\d+)\b/gi)].map(m=>Number(m[1]));
+  const numbers=[...said.matchAll(/(?:\bWO|\bJob|مهمة)\s*#?\s*(\d+)\b/giu)].map(m=>Number(m[1]));
   const words=(s:string)=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
   const skip=new Set(['the','and','for','was','his','has','had','our','your','you','can','put','log','job','not','now','here','there','this','that','with','from','have','work','done','save','note','please','client','request','cleaned','fixed']);
   const wanted=new Set(words(said).filter(w=>w.length>2&&!skip.has(w)));

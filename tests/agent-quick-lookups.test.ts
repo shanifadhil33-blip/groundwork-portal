@@ -31,7 +31,7 @@ it('technician sees only his own jobs waiting on parts, and his next job, with n
  expect(ai).not.toHaveBeenCalled();
 });
 it('who is free tomorrow answers for a supervisor; client questions answer only for clients',async()=>{
- const r=await ask('Who is free tomorrow?');expect(r.body.quick).toBe(true);expect(r.body.reply).toMatch(/tomorrow \(/);
+ const r=await ask('Who is free tomorrow?');expect(r.body.quick).toBe(true);expect(r.body.reply).toMatch(/^Free tomorrow, .+:\n.+: free from \d\d:00 to \d\d:00/);
  const staffAsk=await ask('How are my requests going?');expect(staffAsk.body.quick).toBeUndefined();
  user=ids.pranav;const c=await ask('How are my requests going?');expect(c.body.quick).toBe(true);expect(c.body.reply).toMatch(/open request/);
  const v=await ask('When is the technician coming?');expect(v.body.quick).toBe(true);
