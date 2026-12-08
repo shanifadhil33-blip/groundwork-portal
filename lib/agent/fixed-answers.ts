@@ -17,22 +17,26 @@ const clean = (q: string) => q.toLowerCase().replace(/[’‘]/g, "'").replace(/
 
 // Words a person may type in Arabic for the sample job titles and trades, read as the English words they are saved with.
 const ARABIC_WORDS: Record<string, string> = {
-  'إضاءة': 'light', 'اضاءة': 'light', 'الإضاءة': 'light', 'ضوء': 'light', 'إنارة': 'lighting', 'لوبي': 'lobby', 'اللوبي': 'lobby', 'ردهة': 'lobby', 'الردهة': 'lobby', 'المدخل': 'lobby',
+  'إضاءة': 'light', 'اضاءة': 'light', 'الإضاءة': 'light', 'ضوء': 'light', 'إنارة': 'light', 'الإنارة': 'light', 'انارة': 'light', 'الانارة': 'light', 'أضواء': 'light', 'الأضواء': 'light', 'اضواء': 'light', 'مصباح': 'light', 'المصباح': 'light', 'لمبة': 'light', 'اللمبة': 'light', 'لوبي': 'lobby', 'اللوبي': 'lobby', 'ردهة': 'lobby', 'الردهة': 'lobby', 'المدخل': 'lobby',
   'تبريد': 'cooling', 'التبريد': 'cooling', 'تكييف': 'cooling', 'التكييف': 'cooling', 'مكيف': 'cooling', 'المكيف': 'cooling', 'تهوية': 'ventilation', 'التهوية': 'ventilation',
   'سطح': 'rooftop', 'السطح': 'rooftop', 'صنبور': 'tap', 'الصنبور': 'tap', 'حنفية': 'tap', 'باب': 'door', 'الباب': 'door', 'مضخة': 'pump', 'المضخة': 'pump', 'مياه': 'water', 'الماء': 'water',
   'تصريف': 'drainage', 'الصرف': 'drainage', 'درابزين': 'handrail', 'سقف': 'ceiling', 'بلاطة': 'tile', 'قارئ': 'reader', 'طوارئ': 'emergency', 'الطوارئ': 'emergency', 'عتبة': 'threshold',
 };
 const STOP = new Set(['the', 'a', 'an', 'job', 'jobs', 'work', 'order', 'request', 'task', 'for', 'my', 'our', 'on', 'at', 'in', 'of', 'to', 'مهمة', 'المهمة', 'طلب', 'عمل', 'في', 'من', 'على', 'إلى', 'الى']);
+/** Each word as the English word it is saved with, and as typed (an Arabic word also matches the shipped Arabic title). */
+function pairs(text: string) {
+  return clean(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => [ARABIC_WORDS[w] ?? ARABIC_WORDS[w.replace(/^(?:ل|لل|ب|و)/u, '')] ?? w, w] as const).filter(([w]) => !STOP.has(w) && w.length > 1);
+}
 function words(text: string) {
-  return clean(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => ARABIC_WORDS[w] ?? ARABIC_WORDS[w.replace(/^(?:ل|لل|ب|و)/u, '')] ?? w).filter(w => !STOP.has(w) && w.length > 1);
+  return pairs(text).map(([w]) => w);
 }
 /** Jobs whose title or site holds every word the person used, best match first. */
 function matching(jobs: Job[], query: string, arabic: (t: string) => string) {
-  const want = words(query);
+  const want = words(query), said = pairs(query).map(([, w]) => w);
   if (!want.length) return [];
   const scored = jobs.map(j => {
     const hay = ` ${clean(`${j.title} ${arabic(j.title)} ${j.site_name ?? ''}`)} `;
-    const hits = want.filter(w => hay.includes(w) || hay.includes(w.replace(/^ال/u, ''))).length;
+    const hits = want.filter((w, i) => hay.includes(w) || hay.includes(w.replace(/^ال/u, '')) || (!!said[i] && said[i] !== w && hay.includes(said[i]))).length;
     return { j, hits };
   }).filter(x => x.hits > 0);
   const best = Math.max(0, ...scored.map(x => x.hits));

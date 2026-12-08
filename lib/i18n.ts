@@ -71,6 +71,11 @@ export function asciiDigits(text: string): string {
 const SCRIPTS: Record<string, RegExp> = { 'ar-AE': /\p{Script=Arabic}/u, ur: /\p{Script=Arabic}/u, ps: /\p{Script=Arabic}/u, 'fa-AF': /\p{Script=Arabic}/u, 'fa-IR': /\p{Script=Arabic}/u,
   hi: /\p{Script=Devanagari}/u, ne: /\p{Script=Devanagari}/u, bn: /\p{Script=Bengali}/u, ml: /\p{Script=Malayalam}/u, ta: /\p{Script=Tamil}/u,
   am: /\p{Script=Ethiopic}/u, ti: /\p{Script=Ethiopic}/u, 'zh-CN': /\p{Script=Han}/u };
+/** Text already written in the reader's own script (Arabic for Arabic, no Latin letters): the page shows it as it is. */
+export function inReaderScript(text: string, lang?: string): boolean {
+  const script = lang ? SCRIPTS[lang] : undefined;
+  return !!script && script.test(text) && !/\p{Script=Latin}/u.test(text) && rightScript(text, lang);
+}
 export function rightScript(text: string, lang?: string): boolean {
   const script = lang ? SCRIPTS[lang] : undefined;
   if (!script) return true;

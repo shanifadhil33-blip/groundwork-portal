@@ -16,10 +16,25 @@ export function detectEmergency(text: string | null | undefined): Emergency | nu
   let t = ` ${(text ?? '').toLowerCase()} `;
   // Routine equipment names are not emergencies.
   for (const safe of ['fire alarm', 'fire extinguisher', 'fire door', 'fire panel', 'fire safety', 'fire pump', 'fire exit', 'fire hose', 'fire sprinkler', 'smoke detector', 'smoke alarm', 'smoke sensor', 'spark plug', 'gas cylinder refill', 'gas stove service', 'flood light', 'floodlight', 'lift service', 'gas meter reading', 'nobody was injured', 'no one was injured', 'nobody injured', 'no one injured', 'not injured', 'nobody is hurt', 'no one is hurt', 'nobody got hurt', 'no one got hurt']) t = t.split(safe).join(' ');
-  for (const k of ORDER) for (const w of WORDS[k]) {
-    if (/^[a-z ]+$/.test(w) ? new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(t) : t.includes(w)) return k;
-  }
+  for (const k of ORDER) for (const w of WORDS[k]) if (wordPattern(w).test(t)) return k;
   return null;
+}
+const ARABIC = /[\u0600-\u06FF]/;
+const patterns = new Map<string, RegExp>();
+/** Whole words only, in every script: إنارة (lighting) never matches نار (fire), and आगे never matches आग.
+ *  Arabic words may carry the usual joined prefixes (و ف ب ل ك ال), as in النار or بالدخان. */
+function wordPattern(word: string) {
+  let pattern = patterns.get(word);
+  if (!pattern) {
+    const body = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const arabic = ARABIC.test(word);
+    const prefix = arabic && !word.includes(' ') ? '(?:[وف]?[بلك]?(?:ال|ل)?)' : '';
+    // Arabic marks (tashkeel, tatweel, tanween) may follow the word. In other scripts a mark changes the word.
+    const suffix = arabic ? '[\\u064B-\\u0652\\u0640]*(?:ا[\\u064B\\u0652]?)?' : '';
+    pattern = new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${prefix}${body}${suffix}(?![\\p{L}\\p{M}\\p{N}])`, 'u');
+    patterns.set(word, pattern);
+  }
+  return pattern;
 }
 export function isFalseAlarm(text: string | null | undefined) {
   return /\b(?:it was not gas|false alarm|sorry it was nothing)\b/i.test(text ?? '');

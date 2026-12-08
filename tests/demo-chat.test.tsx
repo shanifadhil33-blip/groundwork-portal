@@ -9,6 +9,7 @@ import { LANGUAGES, isRtl } from '../lib/languages';
 import { isEnglish } from '../lib/i18n';
 
 const api = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../lib/ui/api', async original => ({ ...await original<typeof import('../lib/ui/api')>(), post: api.post }));
 vi.mock('../components/app/context', async original => ({ ...await original<typeof import('../components/app/context')>(), useApp: () => ({ member: { role: 'admin', workspace_id: 'ws1' }, workspace: { is_demo: true }, me: { user: { id: 'u1' } } }) }));
 import { DemoChat } from '../components/app/demo-chat';
