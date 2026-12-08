@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg';
 import type { ids as fixtureIds } from './fixture';
 import { scheduledInstant } from './dates';
 import { fixturePhotos } from './fixture-photos';
+import { DEMO_JOB_FIXES } from './demo-job-copy';
 
 // D1: called only while creating a sandbox, including resets. Never use service
 // writes here: signing off or rating through them may deliver notifications.
@@ -10,6 +11,9 @@ export async function populateProofFixture(db: PoolClient, ids: typeof fixtureId
   const at = (offset: number, hour: number) => scheduledInstant(day(offset), timezone, hour)!;
   const problem = 'The tap was leaking.';
   const work = 'Replaced the seal and tested the tap.';
+  // Faisal's own finished job tells its own story, so Ravi's record never repeats a row.
+  const homeProblem = 'Water leaks under the kitchen sink.';
+  const homeWork = DEMO_JOB_FIXES['Fix the kitchen sink leak'];
   await db.query("SELECT set_config('app.user_id',$1,true)", [ids.imran]);
 
   // Existing Harbor tap job: Ravi's report, Pranav's sign off and thanks.
@@ -26,9 +30,9 @@ export async function populateProofFixture(db: PoolClient, ids: typeof fixtureId
   const householdJob = (await db.query(`INSERT INTO work_orders(workspace_id,client_id,site_id,title,description,status,priority,
     source,trade,created_by,assignee_id,order_number,created_at,scheduled_for,due_on,report_by,report_at,report_problem,report_work,
     report_outcome,quote_status,quote_amount,quote_note,updated_at)
-    VALUES($1,$2,$3,'Fix the leaking pantry tap','The pantry tap drips all day.','done','normal','client','plumbing',$4,$5,61,$6,$7,$8,$5,$9,$10,$11,
+    VALUES($1,$2,$3,'Fix the kitchen sink leak',$10,'done','normal','client','plumbing',$4,$5,61,$6,$7,$8,$5,$9,$10,$11,
       'fixed','approved',320,$11,$9) RETURNING id`,
-  [ids.ridgeline, ids.northgate, siteId(4), ids.faisal, ids.ravi, at(-4, 8), at(-2, 9), day(-2), at(-2, 10), problem, work])).rows[0].id as string;
+  [ids.ridgeline, ids.northgate, siteId(4), ids.faisal, ids.ravi, at(-4, 8), at(-2, 9), day(-2), at(-2, 10), homeProblem, homeWork])).rows[0].id as string;
 
   for (const [job, company, offset] of [[harborJob, ids.harbor, -3], [householdJob, ids.northgate, -2]] as const) {
     for (const kind of ['before', 'after'] as const) {
@@ -41,8 +45,8 @@ export async function populateProofFixture(db: PoolClient, ids: typeof fixtureId
     VALUES($1,$2,'image/webp',$3,256,160,$4) RETURNING id`, [ids.ridgeline, ids.faisal, fixturePhotos.before, at(-4, 8)])).rows[0].id;
   await db.query("SELECT set_config('app.user_id',$1,true)", [ids.faisal]);
   await db.query(`INSERT INTO comments(workspace_id,client_id,work_order_id,body,visibility,author_id,author_name,photo_ids,created_at)
-    VALUES($1,$2,$3,'The pantry tap drips all day.','client',$4,'Faisal',$5,$6)`,
-  [ids.ridgeline, ids.northgate, householdJob, ids.faisal, JSON.stringify([shared]), at(-4, 8)]);
+    VALUES($1,$2,$3,$7,'client',$4,'Faisal',$5,$6)`,
+  [ids.ridgeline, ids.northgate, householdJob, ids.faisal, JSON.stringify([shared]), at(-4, 8), homeProblem]);
   await db.query("SELECT set_config('app.user_id',$1,true)", [ids.imran]);
 
   // The low rating belongs to Omar's Northgate pump job. Household filtering

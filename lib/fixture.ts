@@ -250,14 +250,18 @@ export async function populateFixture(client:PoolClient,ids:FixtureIds,siteId:(n
       VALUES($1,$2,'Villa 12','Street 7','Villa 12','Al Barsha South','Dubai','Ring the gate bell. Parking is in front of the villa.','Faisal','+971500000199') RETURNING id`,[ids.ridgeline,home])).rows[0].id;
     await client.query('UPDATE members SET client_id=$3 WHERE workspace_id=$1 AND user_id=$2',[ids.ridgeline,ids.faisal,home]);
     // One statement, so the job and everything that hangs off it move to his household together.
-    await client.query(`WITH mine AS (SELECT id,row_number() OVER (ORDER BY order_number)-1 AS i FROM work_orders WHERE workspace_id=$1 AND created_by=$2),
+    await client.query(`WITH mine AS (SELECT id,row_number() OVER (ORDER BY order_number)-1 AS i,
+        EXISTS (SELECT 1 FROM job_photos p WHERE p.work_order_id=w.id) AS photos FROM work_orders w WHERE workspace_id=$1 AND created_by=$2),
       titles(i,title,description,trade,note) AS (VALUES
         (0,'Replace washroom tap','The washroom tap will not turn off fully.','plumbing','Replace the tap cartridge, parts and labour.'),
         (1,'Service water pump','The water pump runs all night and the pressure is low.','plumbing','New pump motor and two hours of work.'),
         (2,'Clear courtyard drainage','Water stays in the courtyard after cleaning.','plumbing','Clear the drain and check the flow, parts and labour.'),
-        (3,'Fix the kitchen sink leak','Water leaks under the kitchen sink.','plumbing','Parts and labour for this repair.'),
+        (3,'Service bedroom AC','The bedroom AC does not cool at night.','ac','Parts and labour for this repair.'),
         (4,'Repair entry door closer','The front door slams shut instead of closing slowly.','carpentry','New door closer, parts and labour.')),
-      moved AS (UPDATE work_orders w SET client_id=$4,site_id=$3,asset_id=NULL,title=h.title,description=h.description,trade=h.trade,quote_note=CASE WHEN w.quote_amount IS NULL THEN w.quote_note ELSE h.note END
+      -- His finished job with before and after photos keeps its own story.
+      moved AS (UPDATE work_orders w SET client_id=$4,site_id=$3,asset_id=NULL,
+          title=CASE WHEN mine.photos THEN w.title ELSE h.title END,description=CASE WHEN mine.photos THEN w.description ELSE h.description END,
+          trade=CASE WHEN mine.photos THEN w.trade ELSE h.trade END,quote_note=CASE WHEN w.quote_amount IS NULL OR mine.photos THEN w.quote_note ELSE h.note END
         FROM mine JOIN titles h ON h.i=mine.i%5 WHERE w.id=mine.id RETURNING w.id),
       c1 AS (UPDATE comments SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1),
       c2 AS (UPDATE work_order_events SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1),

@@ -39,9 +39,11 @@ export const DEMO_JOB_DESCRIPTIONS: Record<string, string> = {
  * Home jobs are for Faisal's villa. Exact fixture copy, shipped in every language like the titles above.
  */
 export const DEMO_EXTRA_JOBS: readonly { title: string; description: string; fix: string; trade: string; home?: true; followUp?: true }[] = [
-  // The two jobs waiting for a seal, and their follow ups (fixture-follow-ups.ts).
+  // The seal jobs in fixture-follow-ups.ts: two waiting for the part, their follow ups, and one fixed.
   { title: 'Fix the dripping basin tap', description: 'The basin tap in the washroom drips all night.', fix: 'Replaced the seal and tightened the tap.', trade: 'plumbing', followUp: true },
   { title: 'Fix the leaking shower mixer', description: 'The shower mixer leaks behind the wall plate.', fix: 'Replaced the mixer seal and tested for leaks.', trade: 'plumbing', followUp: true },
+  // The finished seal repair that is still waiting for sign off (#66).
+  { title: 'Fix the dripping kitchen tap', description: 'The kitchen tap drips after it is turned off.', fix: 'Fitted a new seal in the kitchen tap and tested it.', trade: 'plumbing', followUp: true },
   { title: 'Fix flickering office lights', description: 'Three ceiling lights in the open office flicker all day.', fix: 'Replaced the faulty drivers and tested each light.', trade: 'electrical' },
   { title: 'Unblock kitchen sink', description: 'The kitchen sink drains very slowly.', fix: 'Cleared the trap and flushed the waste pipe.', trade: 'plumbing' },
   { title: 'Replace broken window blind', description: 'The meeting room blind is stuck halfway down.', fix: 'Fitted a new blind and checked it runs smoothly.', trade: 'general' },
@@ -69,6 +71,8 @@ export const DEMO_EXTRA_JOBS: readonly { title: string; description: string; fix
   { title: 'Service bedroom AC', description: 'The bedroom AC does not cool at night.', fix: 'Cleaned the filters and topped up the gas.', trade: 'ac', home: true },
 ];
 for (const job of DEMO_EXTRA_JOBS) DEMO_JOB_DESCRIPTIONS[job.title] = job.description;
+/** A technician's note on a job waiting for a part, when the sample has no part of its own. */
+export const DEMO_NEEDS_PART = 'Checked it. A new part is needed.';
 /** Follow ups the technician suggested for the two jobs waiting for a seal: title and what he wrote. */
 export const DEMO_FOLLOW_UPS = [
   { title: 'Follow up: Fix the dripping basin tap', problem: 'Fit the new seal when it arrives and test the tap.' },

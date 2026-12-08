@@ -4,7 +4,7 @@ import { scheduledInstant } from './dates';
 import { DEMO_EXTRA_JOBS, DEMO_FOLLOW_UPS } from './demo-job-copy';
 
 // Dec 7 live check: each sample job has its own title. The two jobs waiting for a seal are a basin tap and a shower mixer.
-const [basin, mixer] = DEMO_EXTRA_JOBS.filter(job => job.followUp);
+const [basin, mixer, kitchen] = DEMO_EXTRA_JOBS.filter(job => job.followUp);
 
 /** D3: new sandboxes and resets only. Direct fixture writes never call delivery services. */
 export async function populateFollowUpFixture(db: PoolClient, ids: typeof fixtureIds, siteId: (n: number) => string, today: string, timezone: string) {
@@ -18,7 +18,7 @@ export async function populateFollowUpFixture(db: PoolClient, ids: typeof fixtur
   for (const n of [62, 63, 64, 65, 66]) {
     const home = n === 65, follow = n === 64, fixed = n === 66;
     const status = fixed ? 'done' : home ? 'scheduled' : 'waiting_on_parts';
-    const own = n === 62 ? basin : n === 63 ? mixer : null;
+    const own = n === 62 ? basin : n === 63 ? mixer : fixed ? kitchen : null;
     const title = follow ? DEMO_FOLLOW_UPS[1].title : own ? own.title : 'Fix the leaking pantry tap';
     const description = own ? own.description : follow ? mixer.description : 'The pantry tap drips all day.';
     const job = (await db.query(`INSERT INTO work_orders(workspace_id,client_id,site_id,title,description,trade,status,priority,source,
@@ -28,8 +28,8 @@ export async function populateFollowUpFixture(db: PoolClient, ids: typeof fixtur
         $12,$13,$14,$15,$16,$17,$18) RETURNING id`,
     [ids.ridgeline, home ? ids.northgate : ids.harbor, siteId(home ? 4 : 1), title, status,
       home ? ids.faisal : ids.pranav, ids.ravi, n, at(follow ? -2 : -5, 8), follow ? null : at(-3, 9), day(follow ? 7 : -3),
-      home || follow ? null : ids.ravi, home || follow ? null : at(-3, 10), home || follow ? null : 'The tap was leaking.',
-      fixed ? 'Replaced the seal and tested the tap.' : null, home ? null : 'Seal',
+      home || follow ? null : ids.ravi, home || follow ? null : at(-3, 10), home || follow ? null : fixed ? kitchen.description : 'The tap was leaking.',
+      fixed ? kitchen.fix : null, home ? null : 'Seal',
       fixed ? 'fixed' : home || follow ? null : 'needs_part', follow ? jobs[1] : null, description])).rows[0].id as string;
     jobs.push(job);
     await db.query(`INSERT INTO work_order_events(workspace_id,client_id,work_order_id,actor_id,kind,body,created_at)
