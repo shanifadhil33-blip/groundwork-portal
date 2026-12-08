@@ -1,8 +1,8 @@
-import { DEMO_JOB_TITLES } from '../demo-job-copy';
+import { DEMO_ALL_TITLES } from '../demo-job-copy';
 import { choiceWords } from './choices';
 import { inWorkspace } from '../services/shared';
 
-const known = new Set<string>(DEMO_JOB_TITLES);
+const known = new Set<string>(DEMO_ALL_TITLES);
 /**
  * The dashboard shows the sample jobs' titles from the shipped language files (see Translator and demoJobTranslations).
  * Quick answers use the same files and the same exact titles, and only in the demo workspace. Real job titles are

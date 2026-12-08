@@ -43,7 +43,7 @@ export function AddFieldWorker({ base, admin, demo, onDone }: { base: string; ad
       <form className="stack" noValidate onSubmit={e => { e.preventDefault(); void add(); }}>
         {demo && <p>{PRACTICE_NOTICE}</p>}
         <label htmlFor="fw-name">Name</label><input id="fw-name" value={name} maxLength={120} onChange={e => setName(e.target.value)} autoFocus />
-        <label htmlFor="fw-phone">Phone (for WhatsApp)</label><input id="fw-phone" type="tel" inputMode="tel" value={phone} maxLength={30} placeholder="+971 50 123 4567" onChange={e => setPhone(e.target.value)} />
+        <label htmlFor="fw-phone">Phone (for WhatsApp)</label><input id="fw-phone" type="tel" inputMode="tel" value={phone} maxLength={30} placeholder="+971 50 000 0000" onChange={e => setPhone(e.target.value)} />
         {admin && <><span className="field-label">Role</span><Dropdown label="Role" value={role} onChange={setRole} options={[{ value: 'technician', label: roleLabels.technician }, { value: 'staff', label: roleLabels.staff }]} /></>}
         {error && <p className="inline-error" role="alert">{error}</p>}
       </form>

@@ -1,6 +1,10 @@
 import type { PoolClient } from 'pg';
 import type { ids as fixtureIds } from './fixture';
 import { scheduledInstant } from './dates';
+import { DEMO_EXTRA_JOBS, DEMO_FOLLOW_UPS } from './demo-job-copy';
+
+// Dec 7 live check: each sample job has its own title. The two jobs waiting for a seal are a basin tap and a shower mixer.
+const [basin, mixer] = DEMO_EXTRA_JOBS.filter(job => job.followUp);
 
 /** D3: new sandboxes and resets only. Direct fixture writes never call delivery services. */
 export async function populateFollowUpFixture(db: PoolClient, ids: typeof fixtureIds, siteId: (n: number) => string, today: string, timezone: string) {
@@ -14,17 +18,19 @@ export async function populateFollowUpFixture(db: PoolClient, ids: typeof fixtur
   for (const n of [62, 63, 64, 65, 66]) {
     const home = n === 65, follow = n === 64, fixed = n === 66;
     const status = fixed ? 'done' : home ? 'scheduled' : 'waiting_on_parts';
-    const title = follow ? 'Follow up: Fix the leaking pantry tap' : 'Fix the leaking pantry tap';
+    const own = n === 62 ? basin : n === 63 ? mixer : null;
+    const title = follow ? DEMO_FOLLOW_UPS[1].title : own ? own.title : 'Fix the leaking pantry tap';
+    const description = own ? own.description : follow ? mixer.description : 'The pantry tap drips all day.';
     const job = (await db.query(`INSERT INTO work_orders(workspace_id,client_id,site_id,title,description,trade,status,priority,source,
       created_by,assignee_id,preferred_technician_id,order_number,created_at,scheduled_for,due_on,
       report_by,report_at,report_problem,report_work,report_part,report_outcome,follow_up_of)
-      VALUES($1,$2,$3,$4,'The pantry tap drips all day.','plumbing',$5,'normal','client',$6,$7,$7,$8,$9,$10,$11,
+      VALUES($1,$2,$3,$4,$19,'plumbing',$5,'normal','client',$6,$7,$7,$8,$9,$10,$11,
         $12,$13,$14,$15,$16,$17,$18) RETURNING id`,
     [ids.ridgeline, home ? ids.northgate : ids.harbor, siteId(home ? 4 : 1), title, status,
       home ? ids.faisal : ids.pranav, ids.ravi, n, at(follow ? -2 : -5, 8), follow ? null : at(-3, 9), day(follow ? 7 : -3),
       home || follow ? null : ids.ravi, home || follow ? null : at(-3, 10), home || follow ? null : 'The tap was leaking.',
       fixed ? 'Replaced the seal and tested the tap.' : null, home ? null : 'Seal',
-      fixed ? 'fixed' : home || follow ? null : 'needs_part', follow ? jobs[1] : null])).rows[0].id as string;
+      fixed ? 'fixed' : home || follow ? null : 'needs_part', follow ? jobs[1] : null, description])).rows[0].id as string;
     jobs.push(job);
     await db.query(`INSERT INTO work_order_events(workspace_id,client_id,work_order_id,actor_id,kind,body,created_at)
       SELECT workspace_id,client_id,id,created_by,'created','Request created',created_at FROM work_orders WHERE id=$1`, [job]);
@@ -44,9 +50,9 @@ export async function populateFollowUpFixture(db: PoolClient, ids: typeof fixtur
     await db.query(`INSERT INTO job_suggestions(workspace_id,source,sender_user_id,sender_name,client_id,site_id,
       from_work_order_id,report_follow_up_of,title,problem,priority,preferred_technician_id,
       status,work_order_id,decided_by,created_at,decided_at)
-      VALUES($1,'agent',$2,'Ravi',$3,$4,$5,$5,'Follow up: Fix the leaking pantry tap','Seal','normal',$2,$6,$7,$8,$9,$10)`,
+      VALUES($1,'agent',$2,'Ravi',$3,$4,$5,$5,$11,$12,'normal',$2,$6,$7,$8,$9,$10)`,
     [ids.ridgeline, ids.ravi, ids.harbor, siteId(1), source, index === 0 ? 'pending' : 'approved',
-      index === 0 ? null : jobs[2], index === 0 ? null : ids.sam, at(-3, 10), index === 0 ? null : at(-2, 8)]);
+      index === 0 ? null : jobs[2], index === 0 ? null : ids.sam, at(-3, 10), index === 0 ? null : at(-2, 8), DEMO_FOLLOW_UPS[index].title, DEMO_FOLLOW_UPS[index].problem]);
   }
   // Faisal owns this request. A skipped entrance photo is a supported visit,
   // and the original appointment stays until he confirms a new free time.

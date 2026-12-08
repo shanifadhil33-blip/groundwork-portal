@@ -31,16 +31,16 @@ export const DUNE_TECHS:Tech[]=[
 ];
 type Site={key:string;name:string;building:string;address:string;area:string;region:'Dubai'|'Sharjah';access:string};
 type Client={key:string;name:string;phone:string;email:string;contact?:string;people:(Person&{kind:'manager'|'office'|'household'})[];sites:Site[];household?:boolean;notes?:string};
-// Fictional: 555 numbers and .example mail domains.
+// Fictional: unallocated 000 numbers and .example mail domains.
 export const DUNE_CLIENTS:Client[]=[
- {key:'clinic',name:'Qasr Lantern Clinic',phone:'+97145550311',email:'facilities@qasrlantern.example',notes:'Maintenance contract. Visits before 10 AM, the clinic opens at 10.',
+ {key:'clinic',name:'Qasr Lantern Clinic',phone:'+97140000311',email:'facilities@qasrlantern.example',notes:'Maintenance contract. Visits before 10 AM, the clinic opens at 10.',
   people:[{key:'arun',name:'Arun',language:'en-IN',kind:'manager'},{key:'kevin',name:'Kevin',language:'ta',kind:'office'}],
   sites:[{key:'clinic',name:'Qasr Lantern Clinic',building:'Lantern House, Ground floor',address:'Street 14',area:'Al Qusais',region:'Dubai',access:'Use the side door next to the pharmacy. Waiting rooms 1 and 2, treatment rooms and the server room are on the ground floor.'}]},
- {key:'creekgate',name:'Creekgate Business Tower',phone:'+97145550362',email:'engineering@creekgate.example',contact:'Yousuf',
+ {key:'creekgate',name:'Creekgate Business Tower',phone:'+97140000362',email:'engineering@creekgate.example',contact:'Yousuf',
   people:[],
   sites:[{key:'creekgate',name:'Creekgate Business Tower',building:'14 floors, riser rooms on each floor',address:'Baniyas Road',area:'Deira',region:'Dubai',access:'Contractor pass at the lobby desk with your Emirates ID.'}]},
  ...([['faisal','Faisal','ml','Al Nahda (Dubai)','Dubai'],['vikram','Vikram','hi','Al Qusais','Dubai']] as const)
-  .map(([key,name,language,area,region],i)=>({key,name:`${name} (home)`,phone:`+9715055504${String(10+i)}`,email:`${key}@home.example`,household:true,
+  .map(([key,name,language,area,region],i)=>({key,name:`${name} (home)`,phone:`+9715000004${String(10+i)}`,email:`${key}@home.example`,household:true,
    people:[{key,name,language,kind:'household' as const}],sites:[{key,name:`${name}'s flat`,building:`Flat ${101+i*7}`,address:'Residential building',area,region:region as 'Dubai'|'Sharjah',access:'Call him ten minutes before you arrive.'}]})),
 ];
 /** DEMO10: the cast is trimmed to 13 people, and every one of them is a judge login (DEMO11). */

@@ -11,6 +11,7 @@ import { populateProofFixture } from './fixture-proof';
 import { populateDecisionFixture } from './fixture-decisions';
 import { populateFollowUpFixture } from './fixture-follow-ups';
 import { populateCompanyMemoryFixture } from './fixture-company-memory';
+import { tidyDemoStates } from './fixture-tidy';
 export const ids = {
   imran: '10000000-0000-4000-8000-000000000001', sam: '10000000-0000-4000-8000-000000000002',
   pranav: '10000000-0000-4000-8000-000000000003', omar: '10000000-0000-4000-8000-000000000004',
@@ -55,12 +56,12 @@ export async function populateFixture(client:PoolClient,ids:FixtureIds,siteId:(n
   }
   await client.query("SELECT set_config('app.user_id',$1,true)",[ids.imran]);
   if(!demo) await client.query("INSERT INTO workspaces(id,name,is_demo,demo_expires_at,country,region,currency) VALUES($1,$2,$5,CASE WHEN $5 THEN now()+interval '24 hours' END,'AE','Dubai','AED'),($3,$4,$5,CASE WHEN $5 THEN now()+interval '24 hours' END,'AE','Abu Dhabi','AED')",[ids.ridgeline,'Ridgeline Facility Services',ids.summit,'Summit Property Care',supplierSandbox]);
-  // Fictional UAE client records (the demo workspace is in the UAE): 555 numbers, .example mail domains.
+  // Fictional UAE client records (the demo workspace is in the UAE): unallocated 000 numbers, .example mail domains.
   const clientRecords:[string,string,string,string,string,string,string,string,string,string,string|null][]=[
-   [ids.harbor,ids.ridgeline,'Harbor & Pine Coworking','Pranav Menon','+971505550142','accounts@harborpine.example','Pine House, Office 1204','Al Marsa Street','Dubai Marina','Dubai','Monthly maintenance retainer. Put the PO number on every invoice.'],
-   [ids.northgate,ids.ridgeline,'Northgate Self Storage','Omar Al Mansoori','+97145550198','facilities@northgate.example','Northgate Logistics Centre, Unit 7','Street 21','Al Quoz Industrial Area 3','Dubai','Warehouse work only between 7 am and 3 pm.'],
-   [ids.larkspur,ids.ridgeline,'Larkspur Coworking Studio','Laith Haddad','+97165550172','hello@larkspur.example','Larkspur Studio, Floor 3','Al Khan Street','Al Majaz 3','Sharjah',null],
-   ...(demo?[]:[[ids.summitClient,ids.summit,'Juniper Business Park','Rashid Al Nuaimi','+97125550145','estates@juniper.example','Juniper Tower, Floor 18','Hamdan Bin Mohammed Street','Al Danah','Abu Dhabi',null] as [string,string,string,string,string,string,string,string,string,string,string|null]])];
+   [ids.harbor,ids.ridgeline,'Harbor & Pine Coworking','Pranav Menon','+971500000142','accounts@harborpine.example','Pine House, Office 1204','Al Marsa Street','Dubai Marina','Dubai','Monthly maintenance retainer. Put the PO number on every invoice.'],
+   [ids.northgate,ids.ridgeline,'Northgate Self Storage','Omar Al Mansoori','+97140000198','facilities@northgate.example','Northgate Logistics Centre, Unit 7','Street 21','Al Quoz Industrial Area 3','Dubai','Warehouse work only between 7 am and 3 pm.'],
+   [ids.larkspur,ids.ridgeline,'Larkspur Coworking Studio','Laith Haddad','+97140000172','hello@larkspur.example','Larkspur Studio, Floor 3','Al Khan Street','Al Majaz 3','Sharjah',null],
+   ...(demo?[]:[[ids.summitClient,ids.summit,'Juniper Business Park','Rashid Al Nuaimi','+97140000145','estates@juniper.example','Juniper Tower, Floor 18','Hamdan Bin Mohammed Street','Al Danah','Abu Dhabi',null] as [string,string,string,string,string,string,string,string,string,string,string|null]])];
   for (const [id,ws,name,contact,phone,email,building,street,area,city,notes] of clientRecords) await client.query('INSERT INTO clients(id,workspace_id,name,contact_name,phone,email,billing_building,billing_street,billing_area,billing_city,billing_region,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[id,ws,name,contact,phone,email,building,street,area,city,city,notes]);
   // Insert final persona roles directly: setup must not emit an Imran "changed your roles" notice.
   // Nabil is office staff; Kevin is facility staff at Harbor & Pine; Faisal is a household at Northgate.
@@ -70,13 +71,13 @@ export async function populateFixture(client:PoolClient,ids:FixtureIds,siteId:(n
   if(demo) await client.query("UPDATE workspaces SET country='AE',region='Dubai',currency='AED' WHERE id=$1",[ids.ridgeline]);
   const names=['Marina Exchange','Pine Terrace','Harbor Annex','Northgate East','Northgate West','Larkspur Loft','Juniper Court'];
   const siteRecords=[
-   ['Marina Exchange, Tower B','Al Marsa Street','Dubai Marina','Visitor parking at P2. Sign in at the ground floor security desk with your Emirates ID.','Karim Saleh','+971525550117'],
-   ['Pine Terrace, Building 4','Cluster D Road','Jumeirah Lake Towers','Use the loading bay on the lake side. Keys are at reception until 6 pm.','Arif Rahman','+971555550163'],
-   ['Harbor Annex, Unit G03','King Salman Bin Abdulaziz Al Saud Street','Dubai Media City','Service lift only for tools and ladders. Book it a day ahead with building management.','Joseph Mathew','+971505550189'],
-   ['Warehouse 14','Street 21','Al Quoz Industrial Area 3','The gate code changes monthly. Call the site contact on arrival.','Yousef Qureshi','+971565550124'],
-   ['Warehouse 9','Street 4A','Dubai Investments Park 1','Hard hats and safety shoes past the yellow line.','Faisal Al Zaabi','+971505550136'],
-   ['Larkspur Loft, Floor 3','Al Khan Street','Al Majaz 3','Street parking only. Ring the studio bell; the door faces the corniche.','Laith Haddad','+97165550172'],
-   ['Juniper Court, Block A','Hamdan Bin Mohammed Street','Al Danah','Report to the concierge. Contractor passes are issued at the desk.','Rashid Al Nuaimi','+97125550145'],
+   ['Marina Exchange, Tower B','Al Marsa Street','Dubai Marina','Visitor parking at P2. Sign in at the ground floor security desk with your Emirates ID.','Karim Saleh','+971500000117'],
+   ['Pine Terrace, Building 4','Cluster D Road','Jumeirah Lake Towers','Use the loading bay on the lake side. Keys are at reception until 6 pm.','Arif Rahman','+971500000163'],
+   ['Harbor Annex, Unit G03','King Salman Bin Abdulaziz Al Saud Street','Dubai Media City','Service lift only for tools and ladders. Book it a day ahead with building management.','Joseph Mathew','+971500000189'],
+   ['Warehouse 14','Street 21','Al Quoz Industrial Area 3','The gate code changes monthly. Call the site contact on arrival.','Yousef Qureshi','+971500000124'],
+   ['Warehouse 9','Street 4A','Dubai Investments Park 1','Hard hats and safety shoes past the yellow line.','Faisal Al Zaabi','+971500000136'],
+   ['Larkspur Loft, Floor 3','Al Khan Street','Al Majaz 3','Street parking only. Ring the studio bell; the door faces the corniche.','Laith Haddad','+97140000172'],
+   ['Juniper Court, Block A','Hamdan Bin Mohammed Street','Al Danah','Report to the concierge. Contractor passes are issued at the desk.','Rashid Al Nuaimi','+97140000145'],
   ];
   for (let n=1;n<=(demo?6:7);n++){const [building,address,area,access,contact,phone]=siteRecords[n-1],region=n===6?'Sharjah':n===7?'Abu Dhabi':'Dubai';await client.query('INSERT INTO sites(id,workspace_id,client_id,name,address,building,area,region,access_notes,contact_name,contact_phone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',[siteId(n),n===7?ids.summit:ids.ridgeline,n<=3?ids.harbor:n<=5?ids.northgate:n===6?ids.larkspur:ids.summitClient,names[n-1],address,building,area,region,access,contact,phone]);}
   const tasks=DEMO_JOB_TITLES;
@@ -205,7 +206,7 @@ export async function populateFixture(client:PoolClient,ids:FixtureIds,siteId:(n
   const job=(await client.query("SELECT id,client_id,site_id FROM work_orders WHERE workspace_id=$1 AND client_id IS NOT NULL AND site_id IS NOT NULL ORDER BY order_number LIMIT 1",[ids.ridgeline])).rows[0];
   if(job){
    await client.query("INSERT INTO job_suggestions(workspace_id,source,sender_user_id,sender_name,client_id,site_id,from_work_order_id,title,problem,priority) VALUES($1,'technician',$2,'Ravi',$3,$4,$5,'Replace the second pump seal','The pump next to this one is also leaking a little. Better to change the seal before it gets worse.','normal')",[ids.ridgeline,ids.ravi,job.client_id,job.site_id,job.id]);
-   await client.query("INSERT INTO job_suggestions(workspace_id,source,sender_name,sender_phone,client_id,site_id,title,problem,priority,preferred_window) VALUES($1,'whatsapp','Kevin','+971 50 555 0142',$2,$3,'Lobby lights flickering','Two lights in the lobby keep flickering since this morning.','high','Tomorrow morning')",[ids.ridgeline,job.client_id,job.site_id]);
+   await client.query("INSERT INTO job_suggestions(workspace_id,source,sender_name,sender_phone,client_id,site_id,title,problem,priority,preferred_window) VALUES($1,'whatsapp','Kevin','+971 50 000 0142',$2,$3,'Lobby lights flickering','Two lights in the lobby keep flickering since this morning.','high','Tomorrow morning')",[ids.ridgeline,job.client_id,job.site_id]);
   }
   const team=(await client.query("SELECT id FROM conversations WHERE workspace_id=$1 AND kind='team' LIMIT 1",[ids.ridgeline])).rows[0];
   if(team){
@@ -241,18 +242,30 @@ export async function populateFixture(client:PoolClient,ids:FixtureIds,siteId:(n
     await populateCompanyJoiningFixture(client,ids);
     await populateChecklistFixture(client,ids.ridgeline,ids.imran);
     await populateQuoteFixture(client,ids);
-    // Bug 28: Faisal is a home client. His own requests are at his villa and are home jobs, never warehouse work.
+    // Bug 28 and the Dec 7 live check: Faisal is a home client with his own household account and one home,
+    // Villa 12. He is never part of a company client, so Omar never sees his jobs and he never sees Northgate sites.
+    const home=(await client.query(`INSERT INTO clients(workspace_id,name,contact_name,phone,billing_building,billing_street,billing_area,billing_city,billing_region)
+      VALUES($1,'Faisal','Faisal','+971500000199','Villa 12','Street 7','Al Barsha South','Dubai','Dubai') RETURNING id`,[ids.ridgeline])).rows[0].id;
     const villa=(await client.query(`INSERT INTO sites(workspace_id,client_id,name,address,building,area,region,access_notes,contact_name,contact_phone)
-      VALUES($1,$2,'Villa 12','Street 7','Villa 12','Al Barsha South','Dubai','Ring the gate bell. Parking is in front of the villa.','Faisal','+971505550199') RETURNING id`,[ids.ridgeline,ids.northgate])).rows[0].id;
+      VALUES($1,$2,'Villa 12','Street 7','Villa 12','Al Barsha South','Dubai','Ring the gate bell. Parking is in front of the villa.','Faisal','+971500000199') RETURNING id`,[ids.ridgeline,home])).rows[0].id;
+    await client.query('UPDATE members SET client_id=$3 WHERE workspace_id=$1 AND user_id=$2',[ids.ridgeline,ids.faisal,home]);
+    // One statement, so the job and everything that hangs off it move to his household together.
     await client.query(`WITH mine AS (SELECT id,row_number() OVER (ORDER BY order_number)-1 AS i FROM work_orders WHERE workspace_id=$1 AND created_by=$2),
-      home(i,title,description,trade,note) AS (VALUES
+      titles(i,title,description,trade,note) AS (VALUES
         (0,'Replace washroom tap','The washroom tap will not turn off fully.','plumbing','Replace the tap cartridge, parts and labour.'),
         (1,'Service water pump','The water pump runs all night and the pressure is low.','plumbing','New pump motor and two hours of work.'),
         (2,'Clear courtyard drainage','Water stays in the courtyard after cleaning.','plumbing','Clear the drain and check the flow, parts and labour.'),
-        (3,'Fix the leaking pantry tap','The pantry tap drips all day.','plumbing','Replace the tap cartridge, parts and labour.'),
-        (4,'Repair entry door closer','The front door slams shut instead of closing slowly.','carpentry','New door closer, parts and labour.'))
-      UPDATE work_orders w SET site_id=$3,asset_id=NULL,title=h.title,description=h.description,trade=h.trade,quote_note=CASE WHEN w.quote_amount IS NULL THEN w.quote_note ELSE h.note END
-      FROM mine JOIN home h ON h.i=mine.i%5 WHERE w.id=mine.id`,[ids.ridgeline,ids.faisal,villa]);
+        (3,'Fix the kitchen sink leak','Water leaks under the kitchen sink.','plumbing','Parts and labour for this repair.'),
+        (4,'Repair entry door closer','The front door slams shut instead of closing slowly.','carpentry','New door closer, parts and labour.')),
+      moved AS (UPDATE work_orders w SET client_id=$4,site_id=$3,asset_id=NULL,title=h.title,description=h.description,trade=h.trade,quote_note=CASE WHEN w.quote_amount IS NULL THEN w.quote_note ELSE h.note END
+        FROM mine JOIN titles h ON h.i=mine.i%5 WHERE w.id=mine.id RETURNING w.id),
+      c1 AS (UPDATE comments SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1),
+      c2 AS (UPDATE work_order_events SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1),
+      c3 AS (UPDATE job_photos SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1),
+      c4 AS (UPDATE job_ratings SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1),
+      c5 AS (UPDATE job_prechecks SET client_id=$4 WHERE work_order_id IN (SELECT id FROM moved) RETURNING 1)
+      SELECT (SELECT count(*) FROM moved) AS n`,[ids.ridgeline,ids.faisal,villa,home]);
+    await tidyDemoStates(client,ids.ridgeline,ids.ravi,home,today,timezone);
     // A private household preview, not a second membership: demo identity rules allow one workspace only.
     await client.query("INSERT INTO idempotency_keys(user_id,scope,key,fingerprint,result) VALUES($1,$2,'household','preview',$3)",[ids.ravi,`household_preview:${ids.ridgeline}`,JSON.stringify({workspace_id:ids.ridgeline,address:'Flat 12, Sample Court',simulated:true})]);
     await client.query("UPDATE users SET phone='+971000000000' WHERE id=$1",[ids.ravi]);
