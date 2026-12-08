@@ -19,7 +19,7 @@ type Site = { id: string; name: string };
 
 const locations = /\b(?:under (?:the )?sink|kitchen|bathroom|bedroom|living room|balcony|hall|toilet|roof|garden|garage)\b|മുറി|അടുക്കള|കുളിമുറി|المطبخ|الحمام|الغرفة|غرفة/iu;
 const durations = /\b(?:today|yesterday|since\s+[^,.!?\n]+|(?:a few|\d+|two|three|several)\s+(?:days?|weeks?|months?)(?:\s+ago)?|longer)\b|ഇന്ന്|ഇന്നലെ|ദിവസമായി|اليوم|أمس|منذ[^،.؟\n]*/iu;
-const report = /\b(?:not cooling|not working|won.t|broken|leak\w*|dripp\w*|water under|report a problem|raise a request|create a request)\b|തണു|വെള്ളം|ചോർ|പ്രശ്നം|يبر[دذ]|تسرب|ماء|مياه|مشكلة/iu;
+const report = /\b(?:not cooling|not working|won.t|broken|leak\w*|dripp\w*|water under|report a problem|raise a request|create a request)\b|തണു|വെള്ളം|ചോർ|പ്രശ്നം|يبر[دذ]|[يت]سر\u0651?ب|مكسور|لا\s+يعمل|ماء|مياه|مشكلة/iu;
 // A status question ("is my leak fixed?", "when is the technician coming") is not a new problem.
 const statusQuestion = /[?؟]\s*$|^\s*(?:what|when|where|who|how|is|are|has|did|does|show|list|cancel|move|reschedule|confirm|approve|decline)\b/iu;
 function extract(d: Draft, text: string, sites: Site[]) {
