@@ -91,7 +91,7 @@ async function today(c: AgentContext, tz?: string) {
   if (office) {
     const t = office.today, l = office.late;
     if (!t.total && !l.total) return 'No jobs are booked for today and nothing is late.';
-    return [`${plural(t.total, 'job')} today.`, ...t.data.map((j: any) => line(j, tz)), ...(l.total ? [`Late: ${plural(l.total, 'job')}.`, ...l.data.map((j: any) => line(j, tz))] : []), ...(l.total > 3 ? [seeAllLate(s => s)] : [])].join('\n');
+    return [`${plural(t.total, 'job')} today.`, ...t.data.map((j: any) => line(j, tz)), ...(l.total ? [`Late: ${plural(l.total, 'job')}.`, ...l.data.filter((j: any) => !t.data.some((x: any) => x.id === j.id)).map((j: any) => line(j, tz))] : []), ...(l.total > 3 ? [seeAllLate(s => s)] : [])].join('\n');
   }
   const d = await read(c, 'my_day');
   if (d) {

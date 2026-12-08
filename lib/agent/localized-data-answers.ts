@@ -46,7 +46,8 @@ export async function localizedDataAnswer(c: AgentContext, question: string, who
  if(kind==='today'||kind==='next'){
   // The owner and the office asking about today mean the company's day, the same numbers as Home.
   const office=kind==='today'?await officeDay(c.user,c.ws):null;
-  if(office)return [rows('Today',office.today),rows('Late jobs',office.late),...((office.late.total??0)>3?[seeAllLate(t)]:[])].join('\n');
+  // A job booked today that is also late is counted in both, but listed once.
+  if(office){const shown=new Set(office.today.data.map((j:any)=>j.id));return [rows('Today',office.today),rows('Late jobs',{...office.late,data:office.late.data.filter((j:any)=>!shown.has(j.id))}),...((office.late.total??0)>3?[seeAllLate(t)]:[])].join('\n');}
   const r=await read('my_day');if(!r)return undefined;
   const jobs=kind==='next'?[(r.today??[]).find((j:any)=>!['done','cancelled'].includes(j.status))??r.next?.[0]].filter(Boolean):r.today??[];
   if(kind==='next')return jobs.length?[t('Next job'),...jobs.map(job)].join('\n'):t('You have no more jobs booked.');
