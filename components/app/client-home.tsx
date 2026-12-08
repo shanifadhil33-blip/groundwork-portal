@@ -41,7 +41,7 @@ export function ClientHome() {
   const decides = ['manager', 'household'].includes(member.client_kind ?? 'manager');
   const now = Date.now(), tz = workspace?.timezone;
   // Only things he must answer: a price, or a new visit time on a job that is not late (bug 52).
-  const waiting = (active.data?.data ?? []).filter(o => decides && (o.quote_status === 'pending' || (!!o.scheduled_for && new Date(o.scheduled_for).getTime() > now && !isOverdue(o, now, tz) && (!o.visit_confirmed_for || new Date(o.visit_confirmed_for).getTime() !== new Date(o.scheduled_for).getTime()))));
+  const waiting = (active.data?.data ?? []).filter(o => decides && (o.quote_status === 'pending' || (o.status === 'scheduled' && !!o.scheduled_for && new Date(o.scheduled_for).getTime() > now && !isOverdue(o, now, tz) && (!o.visit_confirmed_for || new Date(o.visit_confirmed_for).getTime() !== new Date(o.scheduled_for).getTime()))));
   const open = (active.data?.data ?? []).filter(o => !waiting.some(w => w.id === o.id)).reverse();
   return <Translated><div className="page client-home">
     <PageHeader>

@@ -7,7 +7,7 @@ import { listWords,resolveWords } from '../services/agent-words';
 import { inWorkspace } from '../services/shared';
 import { formatDate, workspaceTimezone } from '../dates';
 import { listWorkOrders } from '../services/work-orders';
-import { seeAllLate } from './job-line';
+import { officeDay, seeAllLate } from './job-line';
 /**
  * Answers from the app's own data when every AI provider is busy or gives a broken reply.
  * The person never sees an error: common questions (today, late jobs, a job's status, what needs attention,
@@ -86,6 +86,13 @@ async function attention(c: AgentContext) {
 }
 
 async function today(c: AgentContext, tz?: string) {
+  // The owner and the office asking about today mean the company's day, the same numbers as Home.
+  const office = await officeDay(c.user, c.ws);
+  if (office) {
+    const t = office.today, l = office.late;
+    if (!t.total && !l.total) return 'No jobs are booked for today and nothing is late.';
+    return [`${plural(t.total, 'job')} today.`, ...t.data.map((j: any) => line(j, tz)), ...(l.total ? [`Late: ${plural(l.total, 'job')}.`, ...l.data.filter((j: any) => !t.data.some((x: any) => x.id === j.id)).map((j: any) => line(j, tz))] : []), ...(l.total > 3 ? [seeAllLate(s => s)] : [])].join('\n');
+  }
   const d = await read(c, 'my_day');
   if (d) {
     if (!d.today.length && !d.late.length) return `You have no jobs today.${d.next?.length ? ` Next: ${d.next.slice(0, 1).map((j: any) => line(j, d.timezone).slice(2)).join('')}` : ''}`;
