@@ -7,7 +7,7 @@ import { listWorkOrders } from '../services/work-orders';
 import { statusLabels } from '../ui/work-orders';
 import { isDemoWorkspace, localizedJobTitle } from './demo-titles';
 import { distinct, jobLine } from './job-line';
-import { seeAllLate } from './job-line';
+import { officeDay, seeAllLate } from './job-line';
 
 /** Fixed file words around data. Never send names, job titles or site names for translation. */
 export async function localizedDataAnswer(c: AgentContext, question: string, who: { language?: string | null; timezone?: string; tomorrow?: string; role?: string }): Promise<string | undefined> {
@@ -44,6 +44,9 @@ export async function localizedDataAnswer(c: AgentContext, question: string, who
   return rows(key,r)+(waiting?'\n'+field('Suggested jobs',(waiting.data??[]).filter((s:any)=>s.status==='pending').length):'');
  }
  if(kind==='today'||kind==='next'){
+  // The owner and the office asking about today mean the company's day, the same numbers as Home.
+  const office=kind==='today'?await officeDay(c.user,c.ws):null;
+  if(office)return [rows('Today',office.today),rows('Late jobs',office.late),...((office.late.total??0)>3?[seeAllLate(t)]:[])].join('\n');
   const r=await read('my_day');if(!r)return undefined;
   const jobs=kind==='next'?[(r.today??[]).find((j:any)=>!['done','cancelled'].includes(j.status))??r.next?.[0]].filter(Boolean):r.today??[];
   if(kind==='next')return jobs.length?[t('Next job'),...jobs.map(job)].join('\n'):t('You have no more jobs booked.');
