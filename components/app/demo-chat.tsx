@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { afterPhoneLayersClose } from '../../lib/ui/phone-back';
 import { Check, CheckCheck, SendHorizontal } from 'lucide-react';
 import { useApp } from './context';
 import { DirectedLines } from '../ui/directed-lines';
@@ -16,8 +18,10 @@ type Send = { text: string; answer?: 'yes' | 'no' };
 /** A client writes on WhatsApp ("me" bubbles) and the Agent answers for the company. The owner watches.
  * The Agent asks for the place, the problem and the best time, then files a request in Jobs, To approve.
  * embedded: shown as the WhatsApp preview tab inside the Agent panel. */
-export function DemoChat({ embedded = false }: { embedded?: boolean } = {}) {
+export function DemoChat({ embedded = false, onLeave }: { embedded?: boolean; onLeave?: () => void } = {}) {
   const { member, workspace } = useApp();
+  // On a phone the Agent sheet covers the page, so the link also closes it (laptop keeps its side panel open).
+  const router = useRouter();
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,7 +99,7 @@ export function DemoChat({ embedded = false }: { embedded?: boolean } = {}) {
           <span className="bubble-meta"><time>{chatTime(l.at, language)}</time>{l.from === 'me' && (i < lines.length - 1 || !busy ? <CheckCheck size={14} className="tick read" aria-label={C.read} /> : <Check size={14} className="tick" aria-label={C.delivered} />)}</span>
         </div>)}
         {state.step === 'confirm' && !busy && !failed && <div className="chat-chips"><button type="button" className="chat-chip" onClick={e => submit(e.currentTarget.textContent ?? C.yes, 'yes')}>{C.yes}</button><button type="button" className="chat-chip" onClick={e => submit(e.currentTarget.textContent ?? C.no, 'no')}>{C.no}</button></div>}
-        {filed && !busy && <p className="chat-filed"><Link href="/work-orders?tab=approve">{C.seeRequest}</Link></p>}
+        {filed && !busy && <p className="chat-filed"><Link href="/work-orders?tab=approve" onClick={e => { if (!onLeave) return; e.preventDefault(); onLeave(); afterPhoneLayersClose(() => router.push('/work-orders?tab=approve')); }}>{C.seeRequest}</Link></p>}
         {busy && <div className="bubble in typing" role="status" aria-label={C.typing}><span /><span /><span /></div>}
         {failed && <div className="chat-error" role="alert"><p>{C.errorTitle}</p><button type="button" className="chat-chip" onClick={() => void run(failed)}>{C.retry}</button></div>}
         <div ref={end} />

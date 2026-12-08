@@ -25,6 +25,7 @@ import { prepareClientVisit, visitSlotChoices, selectedVisitChoice } from './cli
 import { reportEmergency } from './emergencies';
 import { noteTargets } from '../agent/note-target';
 import { fixedAnswer } from '../agent/fixed-answers';
+import { isDemoWorkspace, localizedJobTitle } from '../agent/demo-titles';
 import { fixJobTitles, jobsSeen } from '../agent/job-labels';
 import { safetyLine } from '../emergency';
 import { brokenReply, detectIntent, quickLookup, quickAnswer, countAnswer, clientCountQuestion, topClientsQuestion } from '../agent/data-answers';
@@ -299,12 +300,18 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
     let order:any=null;
     try{order=['report_price_change','report_client_refused','tick_job_step','add_job_material','reschedule_visit','cancel_visit','update_work_order_status','save_job_report','send_quote','answer_quote','confirm_visit','update_work_order_dates','set_priority','assign_work_order','set_job_trade','set_job_payment'].includes(call.name)||call.name==='add_comment'?await getWorkOrder(user,ws,(args as any).id??(args as any).work_order_id):null;}
     catch(e){if(e instanceof ApiError&&[403,404,422].includes(e.status)){if(plainRole&&['add_comment','save_job_report'].includes(call.name))return {available:true,reply:failureWords((await getPreferences(user)).language,'You can save notes only on jobs you can see. Nothing was saved.'),localized:true};history.push({role:'result',name:call.name,result:{isError:true,content:[{type:'text',text:'That job was not found. Look it up first, or ask the person which job they mean with ask_choice.'}]},id:call.id});continue;}throw e;}
-    if(plainRole&&['add_comment','save_job_report'].includes(call.name)){
+    // A job the fixed answers already matched by its title (English or the shipped Arabic title) is not asked again.
+    const matchedJob=!!fixedCall&&call.id==='explicit_assignment'&&order?.id===(fixedCall.args as {id?:string}).id;
+    if(plainRole&&['add_comment','save_job_report'].includes(call.name)&&!matchedJob){
      if(role==='client'&&order?.created_by!==user)return {available:true,reply:failureWords((await getPreferences(user)).language,'You can save a note only on a request you raised. Nothing was saved.'),localized:true};
-     const {jobs,matches}=await noteTargets(user,ws,d.messages.filter(m=>m.role==='user').map(m=>m.content));
+     // Sample job titles are also matched and shown in the reader's language, as on the Jobs page.
+     const demoTitles=!!preferences.language&&!preferences.language.startsWith('en')&&await isDemoWorkspace(user,ws);
+     const shownTitle=(title:string)=>localizedJobTitle(title,preferences.language,demoTitles);
+     const {jobs,matches}=await noteTargets(user,ws,d.messages.filter(m=>m.role==='user').map(m=>m.content),shownTitle);
      if(matches.length!==1||matches[0].id!==order?.id){
       // Each choice shows the whole job number, title and site (Dec 7: "Job #2 Service rooftop ventila" was cut at 30 letters).
-      const options=(matches.length?matches:jobs).slice(0,2).map(j=>`Job #${j.order_number} ${plainAssistantReply(j.title)}${(j as {site_name?:string|null}).site_name?`, ${(j as {site_name?:string|null}).site_name}`:''}`);
+      const ar=!!preferences.language?.startsWith('ar');
+      const options=(matches.length?matches:jobs).slice(0,2).map(j=>`${ar?'مهمة':'Job'} #${j.order_number} ${plainAssistantReply(shownTitle(j.title))}${(j as {site_name?:string|null}).site_name?`${ar?'، ':', '}${(j as {site_name?:string|null}).site_name}`:''}`);
       if(options.length<2)options.push('Give a job number','Change my note');
       const result=await callTool(c,'ask_choice',{question:'Which job do you mean?',options:options.slice(0,3)});
       const choice=(result.structuredContent as any).result;

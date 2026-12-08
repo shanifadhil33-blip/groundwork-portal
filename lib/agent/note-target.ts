@@ -1,7 +1,7 @@
 import { inWorkspace } from '../services/shared';
 
 /** Match only jobs this person may use. A model supplied id is never evidence of a match. */
-export async function noteTargets(user:string,ws:string,messages:string[]) {
+export async function noteTargets(user:string,ws:string,messages:string[],shownTitle:(title:string)=>string=t=>t) {
  return inWorkspace(user,ws,async c=>{
   const jobs=(await c.db.query(`SELECT w.id,w.order_number,w.title,s.name AS site_name,c.name AS client_name
    FROM work_orders w JOIN sites s ON s.id=w.site_id JOIN clients c ON c.id=w.client_id
@@ -13,7 +13,7 @@ export async function noteTargets(user:string,ws:string,messages:string[]) {
   const words=(s:string)=>s.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
   const skip=new Set(['the','and','for','was','his','has','had','our','your','you','can','put','log','job','not','now','here','there','this','that','with','from','have','work','done','save','note','please','client','request','cleaned','fixed']);
   const wanted=new Set(words(said).filter(w=>w.length>2&&!skip.has(w)));
-  const matches=jobs.filter(j=>numbers.length?numbers.includes(j.order_number):words(`${j.title} ${j.site_name} ${j.client_name}`).some(w=>wanted.has(w)));
+  const matches=jobs.filter(j=>numbers.length?numbers.includes(j.order_number):words(`${j.title} ${shownTitle(j.title)} ${j.site_name} ${j.client_name}`).some(w=>wanted.has(w)));
   return {jobs,matches};
  });
 }
