@@ -94,7 +94,8 @@ function TryFirst({ group, onPlan }: { group: RoleGroup; onPlan: () => void }) {
 
 function Count({ value, one, many, href }: { value: number | undefined; one: string; many: string; href: string }) {
   if (value === undefined) return <Skeleton className="today-count-skeleton" />;
-  return <Link className="today-count" href={href}><span className="num" data-no-translate>{value}</span> <span>{value === 1 ? one : many}</span></Link>;
+  // Translated at render: a late swap from English to shorter Arabic would collapse the row and shift the page.
+  return <Translated><Link className="today-count" href={href}><span className="num" data-no-translate>{value}</span> <span>{value === 1 ? one : many}</span></Link></Translated>;
 }
 
 /** Today's plan in a sheet: who does which job. One Approve, in the sheet footer. */

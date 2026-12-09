@@ -88,7 +88,8 @@ export function Team() {
       others.length ? <ul className="person-list">{(team.data ?? []).map(p => <PersonCard key={p.user_id} p={p} base={base} canLink={member?.staff_kind!=='office' && (!demo || p.role==='technician' || member?.role==='admin' && p.role==='staff')} canEdit={office&&member?.staff_kind!=='office'} canRoles={member?.role === 'admin'} areas={areas.data ?? []} self={p.user_id === me.user.id} onDone={() => { void team.reload(); if (p.user_id === me.user.id) reload(); }} />)}</ul> :
       <EmptyState title="Add your first worker">Add a name and phone. We give you a code to send on WhatsApp. They sign in with it. No email needed.</EmptyState>}
     {office && others.length > 0 && <LeaveCalendar base={base} people={team.data ?? []} readOnly={member?.staff_kind==='office'} />}
-    {member?.role === 'admin' && <ArchivedMembers key={(team.data ?? []).length} base={base} onChanged={() => void team.reload()} />}
-    {member?.role === 'admin' && <p className="small"><Link href="/settings/team">Invite people and change roles</Link></p>}
+    {/* Below the list, so they wait for it: shown under the skeleton they would jump down when the list arrives. */}
+    {member?.role === 'admin' && !team.loading && <ArchivedMembers key={(team.data ?? []).length} base={base} onChanged={() => void team.reload()} />}
+    {member?.role === 'admin' && !team.loading && <p className="small"><Link href="/settings/team">Invite people and change roles</Link></p>}
   </div>;
 }
