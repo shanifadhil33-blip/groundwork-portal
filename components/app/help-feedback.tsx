@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Send, X } from 'lucide-react';
 import { useApp } from './context';
+import { Translated } from './app-words';
 import { Button } from '../ui';
 import { post, RequestError } from '../../lib/ui/api';
 import { deviceSummary, LAST_PAGE_KEY } from '../../lib/ui/device';
@@ -37,14 +38,15 @@ function FeedbackForm({ demo }: { demo: boolean }) {
     } catch (e) { setError(e instanceof RequestError && e.status !== 0 ? e.message : 'We couldn’t send it. Please try again.'); }
     finally { setBusy(false); }
   }
-  if (sent) return <section className="stack help-feedback"><h2>Thank you</h2>
+  // Translated: the words are in the reader's language from the first paint, so the form does not move when they change.
+  if (sent) return <Translated><section className="stack help-feedback"><h2>Thank you</h2>
     <p role="status">{receipt ? 'Demo feedback saved here; nothing was sent' : 'We got your message.'}</p>
     {receipt && <>
       <p className="feedback-receipt-message" data-no-translate="true">{receipt.message}</p>
       {receipt.shot && <div className="feedback-shot">{/* eslint-disable-next-line @next/next/no-img-element -- local preview */}<img src={receipt.shot.preview} alt="Your picture" /></div>}
     </>}
-    <Button variant="secondary" onClick={() => { setSent(false); setReceipt(null); }}>Send another</Button></section>;
-  return <section className="stack help-feedback">
+    <Button variant="secondary" onClick={() => { setSent(false); setReceipt(null); }}>Send another</Button></section></Translated>;
+  return <Translated><section className="stack help-feedback">
     <h2>Help us make Groundwork better</h2>
     <p>Anyone can write to us. Tell us an idea, a new feature you want, something to change or make better, or anything you think should be different. You can also tell us when something does not work.</p>
     <p className="small muted">{demo ? 'In the demo, your message stays on this screen.' : 'We read every message.'}</p>
@@ -56,5 +58,5 @@ function FeedbackForm({ demo }: { demo: boolean }) {
       : <Button variant="secondary" onClick={() => file.current?.click()}><ImagePlus size={16} aria-hidden="true" />Add a picture</Button>}
     {error && <p className="inline-error" role="alert">{error}</p>}
     <Button className="big-action" busy={busy} disabled={busy} onClick={() => void send()}><Send size={16} aria-hidden="true" />Send</Button>
-  </section>;
+  </section></Translated>;
 }

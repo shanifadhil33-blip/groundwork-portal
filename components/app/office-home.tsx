@@ -33,7 +33,7 @@ const NEEDS_WORDS: Record<string, [string, string]> = {
 
 /** One short "try this" per demo person: what to do first on this screen. */
 const TRY_FIRST: Partial<Record<RoleGroup, { text: string; label: string; href: string }>> = {
-  owner: { text: 'Approve today’s plan so every technician knows his jobs.', label: 'See today’s plan', href: '#plan' },
+  // The owner has no tip: Approve today’s plan in the Today card is the one button for that.
   admin: { text: 'Look at the new requests from clients and approve one.', label: 'See new requests', href: '/work-orders?tab=approve' },
   supervisor: { text: 'Give the job without a technician to someone.', label: 'See the job', href: '/work-orders?assignee_id=unassigned&active=true' },
   office: { text: 'Add a job for a client.', label: 'New job', href: '/work-orders/new' },
@@ -76,7 +76,8 @@ function TryFirst({ group, onPlan }: { group: RoleGroup; onPlan: () => void }) {
   const { me } = useApp();
   const tip = TRY_FIRST[group];
   const key = `groundwork-try-first:${me.user.id}`;
-  const [hidden, setHidden] = useState(true);
+  // Shown from the first paint so the page does not jump; hidden after load only for someone who closed it.
+  const [hidden, setHidden] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem(key) === '1'); } catch { setHidden(false); } }, [key]);
   if (!tip || hidden) return null;
   const hide = () => { setHidden(true); try { localStorage.setItem(key, '1'); } catch { /* Shown again next time. */ } };
@@ -168,7 +169,8 @@ export function OfficeHome() {
   const plan = useResource<DayPlanData>(base ? `${base}/day-plan` : null);
   const visits = useResource<unknown>(base ? `${base}/work-orders?today=true&sort=scheduled_for&dir=asc&pageSize=10` : null);
   const [planOpen, setPlanOpen] = useState(false);
-  const [now, setNow] = useState<Date | null>(null);
+  // The date is there from the first paint (the server and the browser use the company time zone), so the page does not jump when it appears.
+  const [now, setNow] = useState<Date>(() => new Date());
   useEffect(() => { setNow(new Date()); }, []);
   if (!member) return null;
   const group = roleGroup(member) ?? 'office';
@@ -187,8 +189,8 @@ export function OfficeHome() {
       <div className="page home-page">
         <PageHeader>
           <div className="page-title">
-            <h1><span suppressHydrationWarning>{greetingWord(tz, now ?? undefined)}</span>{first && <><Comma /><bdi data-no-translate>{first}</bdi></>}</h1>
-            <p><span data-no-translate suppressHydrationWarning>{now ? formatInLang(now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }, lang) : ''}</span>{now && '. '}<span>Here is your company today.</span></p>
+            <h1><span suppressHydrationWarning>{greetingWord(tz, now)}</span>{first && <><Comma /><bdi data-no-translate>{first}</bdi></>}</h1>
+            <p><span data-no-translate suppressHydrationWarning>{formatInLang(now, { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }, lang)}</span>{'. '}<span>Here is your company today.</span></p>
           </div>
         </PageHeader>
         <div className="home-grid">

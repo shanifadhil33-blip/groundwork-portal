@@ -4,10 +4,9 @@ import { withSystem, withUser } from '../db';
 import { LANGUAGES } from '../languages';
 import { tradeWordsPrompt } from '../trade-words';
 import { designCopyFallbacks } from '../ui/design-copy';
-import { isEnglish, parseTranslations, rightScript, translationRequest, validTranslation } from '../i18n';
+import { isEnglish, KEEP_AS_IS, parseTranslations, rightScript, translationRequest, validTranslation } from '../i18n';
 
-/** Groundwork is the product name. Agent is an interface label translated as the assistant. */
-export const KEEP_AS_IS = new Set(['Groundwork']);
+export { KEEP_AS_IS };
 function withDesignFallbacks(translations: Record<string, string>, sources: string[], lang: string) {
   for (const source of sources) if (!Object.hasOwn(translations, source) && designCopyFallbacks[lang]?.[source]) translations[source] = designCopyFallbacks[lang][source];
   return translations;

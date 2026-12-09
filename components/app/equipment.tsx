@@ -9,8 +9,10 @@ import { useResource } from './resource';
 
 const blank={name:'',kind:'ac',location:'',make:'',model:'',serial:'',installed_on:'',notes:''};
 type Fields=typeof blank;
-export function Equipment({base,siteId,canManage=false}:{base:string;siteId:string;canManage?:boolean}){
- const assets=useResource<Asset[]>(`${base}/assets?site_id=${siteId}`);
+/** initial: this site's equipment, already loaded with the page, so the card has its full height from the first paint. */
+export function Equipment({base,siteId,canManage=false,initial}:{base:string;siteId:string;canManage?:boolean;initial?:Asset[]}){
+ const loaded=useResource<Asset[]>(`${base}/assets?site_id=${siteId}`);
+ const assets={...loaded,data:loaded.data??initial,loading:loaded.loading&&!initial};
  const [editor,setEditor]=useState<{id?:string;fields:Fields}|null>(null),[selected,setSelected]=useState<Asset|null>(null),[archive,setArchive]=useState<Asset|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const detail=useResource<Asset&{history:AssetJob[]}>(selected?`${base}/assets/${selected.id}`:null);
  function edit(asset?:Asset){setError('');setSelected(null);setEditor({id:asset?.id,fields:asset?Object.fromEntries(Object.keys(blank).map(k=>[k,asset[k as keyof Asset]??''])) as Fields:{...blank}});}

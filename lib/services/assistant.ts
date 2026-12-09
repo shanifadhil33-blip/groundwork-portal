@@ -37,7 +37,7 @@ export function unansweredAsk(q:string){if(assignmentIntent(q))return true;if(/\
 import { listContactNames } from './contact-names';
 import { explicitClientComment } from '../ui/comments';
 import { z } from 'zod';
-import { actionSummaryAr,recordSummaryAr,paymentNotesAr,whyNoteAr,MEMORY_EFFECT_AR } from '../ui/action-card-ar';
+import { actionResultAr, recordResultAr, doneAr, savedNoteAr, actionSummaryAr,recordSummaryAr,paymentNotesAr,whyNoteAr,MEMORY_EFFECT_AR } from '../ui/action-card-ar';
 import { offSpan,actionSummary,actionResult,plainAssistantReply,withCurrency,audienceStatusReply,recordResult,recordSummary,recordTools } from '../ui/assistant-replies';
 import { asAgent,withSystem } from '../db';
 import type { RefusalOffer } from '../ui/agent-offers';
@@ -186,6 +186,13 @@ async function assistantInner(user:string,ws:string,body:unknown,offers:RefusalO
   const plainNote=a.tool==='add_comment'&&(x.role==='technician'||x.role==='client'||x.role==='staff'&&x.staff_kind==='office');
   const noteName=plainNote?(await getPreferences(user)).preferred_name||first:first;
   const done=(t:string)=>result.isError?t:`Done${first?`, ${first}`:''}. ${t.replace(/^Done[.,!]?\s*/i,'')}`;
+  // Arabic readers get the reply after Yes from fixed Arabic words, never from the page translator.
+  const lang=(await getPreferences(user)).language;
+  if(!result.isError&&lang?.toLowerCase().startsWith('ar')&&!(a.tool==='add_worker'&&value.result?.simulated)){
+   const shown=await isDemoWorkspace(user,ws)?(title:string)=>localizedJobTitle(title,lang,true):undefined;
+   const reply=plainNote&&order?savedNoteAr(noteName,order,shown):doneAr(first,record?recordResultAr(a.tool,a.args,record):actionResultAr(a.tool,a.args,order,person??(queueTarget?`الصف ${queueTarget.row_number}: ${queueTarget.data.title}`:undefined),shown));
+   return {available:true,reply,result,logged:true,localized:true};
+  }
   if(a.tool==='add_worker'&&!result.isError&&value.result?.simulated)return {available:true,reply:`${PRACTICE_NOTICE}\n\n${PRACTICE_CODE}\n\n[Sign in preview](${practiceJoinUrl})`,result,logged:true};
   return {available:true,reply:result.isError?failureWords((await getPreferences(user)).language,plainAssistantReply(result.content[0].text,x.role==='client')):plainNote&&order?savedNoteReply(noteName,order):record?done(recordResult(a.tool,a.args,record)):done(audienceStatusReply(actionResult(a.tool,a.args,order,person??(queueTarget?`row ${queueTarget.row_number}: ${queueTarget.data.title}`:undefined)),x.role==='client')),result,logged:!result.isError};
  }));

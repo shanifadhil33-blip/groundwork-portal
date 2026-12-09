@@ -47,17 +47,17 @@ it('a note reply always uses the name from the server, and Undo removes the note
   const r = await post({ messages: [{ role: 'user', content: 'log this: call before coming' }] });
   expect(r.body.reply).toMatch(/^Done, Sam\. Added an internal note/); expect(r.body.logged).toBe(true);
   const a = await withSystem(async db => (await db.query("SELECT * FROM assistant_actions WHERE tool='add_comment' AND args->>'work_order_id'=$1 ORDER BY created_at DESC LIMIT 1", [job.id])).rows[0]);
-  expect(a.why).toContain('You said "log this: call before coming"');
+  expect(a.why).toBe('log this: call before coming');
   const { undoDecision } = await import('../lib/services/agent-log');
   await undoDecision(ids.sam, ids.ridgeline, a.id);
   expect(await withSystem(async db => (await db.query('SELECT count(*)::int n FROM comments WHERE id=$1', [a.before.comment_id])).rows[0].n)).toBe(0);
   await withSystem(db => db.query('DELETE FROM assistant_actions WHERE id=$1', [a.id]));
 });
-it('a client edit by the agent has a why built from the request and effects, and Undo puts the client back', async () => {
+it('a client edit by the agent has a why that is only the request, and Undo puts the client back', async () => {
   const before = await withSystem(async db => (await db.query('SELECT contact_name FROM clients WHERE id=$1', [ids.harbor])).rows[0]);
   vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => Response.json({ candidates: [{ content: { parts: [{ functionCall: { name: 'update_client', args: { id: ids.harbor, contact_name: 'Faisal Rahman' } } }] } }] })));
   const p = await post({ messages: [{ role: 'user', content: 'The Harbor contact is now Faisal Rahman' }] });
-  expect(p.body.reply).toBeUndefined(); expect(p.body.pending_action.why).toMatch(/^You said "The Harbor contact is now Faisal Rahman"\. .+/);
+  expect(p.body.reply).toBeUndefined(); expect(p.body.pending_action.why).toBe('The Harbor contact is now Faisal Rahman');
   const c = await post({ messages: [], confirm_action_id: p.body.pending_action.id }); expect(c.body.reply).toMatch(/^Done, Imran\./); expect(c.body.logged).toBe(true);
   const { undoDecision, listDecisions } = await import('../lib/services/agent-log');
   expect((await listDecisions(ids.imran, ids.ridgeline)).find((d: any) => d.id === p.body.pending_action.id)?.can_undo).toBe(true);

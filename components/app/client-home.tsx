@@ -36,6 +36,9 @@ export function ClientHome() {
   const { member, workspace } = useApp(), base = member ? `/api/workspaces/${member.workspace_id}/work-orders` : null;
   const active = useResource<Page<ClientJob>>(base ? `${base}?active=true&sort=updated_at&dir=asc&pageSize=100` : null);
   const done = useResource<Page<ClientJob>>(base ? `${base}?status=done&sort=updated_at&dir=desc&pageSize=5` : null);
+  // The same list Sent shows. The page waits for all three once, so no group appears above another after the first paint.
+  const sent = useResource<unknown>(member?.role === 'client' ? `/api/workspaces/${member.workspace_id}/suggestions` : null);
+  const first = (active.loading && !active.data) || (done.loading && !done.data) || (sent.loading && !sent.data && !sent.error);
   useEffect(() => { const refresh = () => { void active.reload(); void done.reload(); }; window.addEventListener('groundwork-suggestions-changed', refresh); return () => window.removeEventListener('groundwork-suggestions-changed', refresh); }, [active.reload, done.reload]);
   if (!member) return null;
   const decides = ['manager', 'household'].includes(member.client_kind ?? 'manager');
@@ -48,9 +51,11 @@ export function ClientHome() {
       <div className="page-title"><h1>Your requests</h1><p>Ask for work and follow it here.</p></div>
       <div className="page-actions"><Link className="button primary lg" href="/work-orders/new" onClick={() => sessionStorage.setItem('work-orders-return', '/home')}><Plus aria-hidden="true" />New request</Link></div>
     </PageHeader>
+    {first ? <div className="stack compact" aria-busy="true"><Skeleton className="skeleton-card" /><Skeleton className="skeleton-card" /></div> : <>
     {waiting.length > 0 && <Group title="Waiting for you" jobs={waiting} loading={false} error={null} retry={active.reload} seeAll="/work-orders?active=true" empty="" reason={job => job.quote_status === 'pending' ? 'A price to approve' : 'Confirm the visit time'} />}
     <RequestSuggestions />
     <Group title="Open" limit={waiting.length ? 2 : 3} jobs={open} loading={active.loading} error={active.error} retry={active.reload} seeAll="/work-orders?active=true" empty="Nothing is open. Send a request when something needs fixing." />
     <Group title="Done" limit={waiting.length ? 1 : 2} jobs={done.data?.data ?? []} loading={done.loading} error={done.error} retry={done.reload} seeAll="/work-orders?status=done" empty="Finished work shows here." />
+    </>}
   </div></Translated>;
 }

@@ -159,6 +159,9 @@ export async function populateFixture(client:PoolClient,ids:FixtureIds,siteId:(n
  await client.query("INSERT INTO time_off(workspace_id,user_id,kind,starts_on,ends_on,note,created_by) VALUES($1,$2,'leave',$3,$4,'Family visit',$5),($1,$6,'sick',$7,$7,null,$5)",[ids.ridgeline,extra[1],dayOffset(today,0),dayOffset(today,3),ids.sam,extra[0],dayOffset(today,9)]);
  // Unassigned finished jobs go to the new technicians so everyone has a job count.
  await client.query("UPDATE work_orders SET assignee_id=CASE WHEN order_number%2=0 THEN $2::uuid ELSE $3::uuid END WHERE workspace_id=$1 AND status='done' AND assignee_id IS NULL",[ids.ridgeline,extra[0],extra[1]]);
+ // Every booked or started sample job has a technician: Bilal or Anil, never one who is away on the visit day (Anil's leave, Bilal's sick day).
+ await client.query(`UPDATE work_orders SET assignee_id=CASE WHEN (scheduled_for AT TIME ZONE $6)::date BETWEEN $4::date AND $4::date+3 THEN $2::uuid WHEN (scheduled_for AT TIME ZONE $6)::date=$5::date THEN $3::uuid WHEN order_number%2=0 THEN $2::uuid ELSE $3::uuid END
+  WHERE workspace_id=$1 AND status IN ('scheduled','in_progress','waiting_on_parts') AND assignee_id IS NULL`,[ids.ridgeline,extra[0],extra[1],dayOffset(today,0),dayOffset(today,9),timezone]);
  for(const user of [ids.sam,ids.omar])await client.query("INSERT INTO notifications(user_id,workspace_id,kind,entity_id) VALUES($1,$2,'request_created',$3)",[user,ids.ridgeline,orderId(user===ids.sam?1:4)]);
  }
  // Faisal (household) raised two Northgate requests himself. One Harbor job and one of Faisal's wait for a price answer; one booked visit waits for a confirmation.

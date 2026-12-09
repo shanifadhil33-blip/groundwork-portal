@@ -19,11 +19,10 @@ export function recordSnapshot(tool: string, args: Record<string, any>, record: 
   return { id: record.id, record: tool === 'update_client' ? 'client' : 'site', fields };
 }
 /** One plain line: what the person asked, then what the change does. Built by the server, never by the model. */
-export function whyNote(ask: string, effects: string[]) {
+/** The Why line on a change card: only the person's own words. The card above it already says what changes. */
+export function whyNote(ask: string, _effects?: string[]) {
   const said = ask.replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
-  const quote = said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
-  const does = effects.map(e => e.replace(/\s+/g, ' ').trim().replace(/[.:]+$/, '')).filter(Boolean).join('. ').replace(/:\./g, '.');
-  return `${quote ? `You said "${quote}". ` : ''}${does ? (/[.?!]$/.test(does) ? does : `${does}.`) : ''}`.slice(0, 400);
+  return said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
 }
 export function jobSnapshot(order: Record<string, any> | null) {
   if (!order) return null;

@@ -135,6 +135,7 @@ export async function getWorkOrder(user:string,ws:string,id:string) {
   uuid.parse(id);
   const order=(await c.db.query(`SELECT w.*,(SELECT count(*)::int FROM job_photos p WHERE p.workspace_id=w.workspace_id AND p.work_order_id=w.id AND p.kind='after') AS after_photos,(SELECT to_jsonb(a) FROM visible_job_asset(w.workspace_id,w.id) a) AS asset,to_jsonb(s) AS site,to_jsonb(cl) AS client,ws.timezone,
    (SELECT e.details FROM work_order_events e WHERE e.workspace_id=w.workspace_id AND e.work_order_id=w.id AND e.kind='price_change' ORDER BY e.created_at DESC,e.id DESC LIMIT 1) AS price_change,
+   (SELECT js.sender_name FROM job_suggestions js WHERE js.workspace_id=w.workspace_id AND js.work_order_id=w.id AND js.source='whatsapp' ORDER BY js.decided_at DESC NULLS LAST LIMIT 1) AS whatsapp_sender,
    CASE WHEN w.assignee_id IS NULL THEN NULL ELSE coalesce((SELECT to_jsonb(a) FROM visible_assignee(w.workspace_id,w.id) a),jsonb_build_object('id',w.assignee_id)) END AS assignee,
    coalesce((SELECT jsonb_agg(cm ORDER BY cm.created_at,cm.id) FROM comments cm WHERE cm.workspace_id=w.workspace_id AND cm.work_order_id=w.id),'[]') AS comments,
    coalesce((SELECT jsonb_agg(e ORDER BY e.created_at,CASE WHEN e.kind='created' THEN 0 ELSE 1 END,e.id) FROM work_order_events e WHERE e.workspace_id=w.workspace_id AND e.work_order_id=w.id),'[]') AS timeline
