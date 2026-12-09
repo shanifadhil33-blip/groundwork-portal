@@ -1,6 +1,6 @@
 # Landing media
 
-Every picture on `/` is a capture of the current app running on the demo data. Nothing on the landing is generated, drawn or stock.
+The screenshots and the screen recording on `/` are captures of the current app running on the demo data. The one exception is the scrolling building behind the story, which is kept on purpose: it is the 3D scene (`components/landing/scene.ts`) and its pre-rendered frames (`public/landing/seq`, `seq-light`, `building-*`), and it is never presented as the app.
 
 | File | What it shows | Size |
 | --- | --- | --- |
@@ -23,3 +23,11 @@ BASE_URL=http://localhost:3000 node scripts/capture-landing.mjs
 The script starts the Imran and Ravi demos through `/api/demo/start`, takes the two screenshots and records the plan approval with the browser screencast, then encodes the recording with ffmpeg. It needs Playwright (from `e2e/` or the global install) and ffmpeg on the path.
 
 `tests/landing.test.tsx` checks the image sizes, the recording markup and the byte budgets.
+
+## The scrolling building
+
+- Laptops with WebGL draw the live 3D scene; other laptops and all phones draw the pre-rendered frames of the same scene (`components/landing/sequence-runtime.ts`).
+- On phones the building sits under the hero and stays pinned under the header while you scroll, and the scroll builds it floor by floor; then it scrolls away. It used to be a still picture on phones (commit 408d460).
+- Reduced motion or data saving shows the finished building, still.
+- Its timing covers only the story (hero, line, steps). The recording section after it is left out (`storyProgress` in `lib/landing/hero.ts`).
+- `lib/landing/generate-media.sh` rebuilds the building posters and videos from `design/building-night-source.png`.
