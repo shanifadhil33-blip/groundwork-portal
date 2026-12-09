@@ -38,11 +38,26 @@ describe('landing media are real app captures', () => {
     // The poster is a lazy image, so it does not take bandwidth from the hero screenshots.
     expect(html).toMatch(/<img src="\/landing\/plan-poster\.webp" width="1280" height="800" alt="" loading="lazy"/);
     expect(video).toMatch(/aria-label="[^"]+"/);
+    expect(html).toContain('<source src="/landing/plan-720.webm" type="video/webm" media="(max-width: 768px)"/>');
+    expect(html).toContain('<source src="/landing/plan-720.mp4" type="video/mp4" media="(max-width: 768px)"/>');
     expect(html).toContain('<source src="/landing/plan.webm" type="video/webm"/>');
     expect(html).toContain('<source src="/landing/plan.mp4" type="video/mp4"/>');
-    for (const [file, budget] of [['plan.mp4', 900_000], ['plan.webm', 900_000], ['plan-poster.webp', 150_000], ['dashboard.webp', 250_000], ['ravi-today.webp', 250_000]] as const) {
+    for (const [file, budget] of [['plan.mp4', 900_000], ['plan.webm', 900_000], ['plan-720.mp4', 400_000], ['plan-720.webm', 400_000], ['plan-poster.webp', 150_000], ['dashboard.webp', 250_000], ['ravi-today.webp', 250_000]] as const) {
       expect(statSync(new URL(`../public/landing/${file}`, import.meta.url)).size, file).toBeLessThanOrEqual(budget);
     }
+  });
+  it('pins the line and the recording in a tall scroll track that plays it forward', () => {
+    const html = renderToStaticMarkup(<Landing />);
+    const rise = html.split('<section class="lx-rise"')[1].split('</section>')[0];
+    expect(rise).toMatch(/^[^>]*><div class="lx-rise-pin"><p class="lx-reveal-text">A request becomes a plan\./);
+    expect(rise).toContain('class="lx-scrub" aria-hidden="true"');
+    expect(rise).not.toMatch(/<video[^>]*\sloop/);
+    const css = readFileSync(new URL('../components/landing/landing.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.lx-rise-pin\{position:sticky;top:0;min-height:100svh/);
+    expect(css).toMatch(/prefers-reduced-motion:reduce\)\{\n\.lx-root \.lx-rise\{min-height:0\}/);
+    // Seeking needs keyframes close together: the recordings have one every half second.
+    const script = readFileSync(new URL('../scripts/capture-landing.mjs', import.meta.url), 'utf8');
+    expect(script).toContain("'-g', '15'");
   });
   it('captures the laptop shot at 1440 px 2x and the phone shot at 390 px 3x', () => {
     const size = (file: string) => {

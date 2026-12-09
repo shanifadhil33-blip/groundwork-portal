@@ -30,7 +30,6 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
 .lx-root .lx-hero p{max-width:375px;margin-top:28px}
 .lx-root .lx-scroll{display:flex;align-items:center;gap:12px;color:#a1a1a1;font-size:14px;margin-top:72px}
 .lx-root .lx-scroll>span{height:34px;width:1px;background:#737373}
-.lx-root .lx-rise{min-height:90svh;display:flex;align-items:center}
 .lx-root .lx-rise p{font-size:clamp(25px,3vw,42px);color:#fff;letter-spacing:-.04em;line-height:1.3}
 .lx-root .lx-workflow{min-height:120svh;display:flex;flex-direction:column;justify-content:center;padding-block:100px;gap:40px}
 .lx-root .lx-steps{display:grid;grid-template-columns:1fr;gap:44px;max-width:480px;width:44%;min-width:320px}
@@ -70,7 +69,7 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
 .lx-root .lx-scroll>span{height:22px}
 .lx-root{overflow-x:clip}
 .lx-root .lx-story{position:relative}
-.lx-root .lx-rise{order:2;min-height:0;margin-top:0;padding-block:32px;align-items:flex-start}
+.lx-root .lx-rise{order:2;margin-top:0}
 .lx-root .lx-rise p{font-size:26px}
 .lx-root .lx-workflow{order:3;min-height:0;padding-block:0 32px;gap:24px}
 .lx-root .lx-steps{order:1;gap:36px;width:100%;min-width:0;max-width:600px}
@@ -165,17 +164,30 @@ html:not([data-session]) .lx-root [data-variant=in],html[data-session=out] .lx-r
 .lx-root .lx-for{margin-top:16px;max-width:560px}
 .lx-root .lx-signed-out{display:inline-block;margin-bottom:16px;padding:8px 14px;border-radius:999px;background:#1c1c1c;color:#d6d6d6;font-size:14px}
 
-/* A real screen recording of the app beside the line it shows. */
-.lx-root .lx-rise{min-height:0;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:56px;align-items:center;padding-block:120px}
+/* A real screen recording of the app beside the line it shows. The section is a tall scroll track: the line and
+   the recording stay pinned in view while the scroll plays the recording forward (experience.tsx). */
+.lx-root .lx-rise{display:block;min-height:250svh;padding-block:0}
+.lx-root .lx-rise-pin{position:sticky;top:0;min-height:100svh;box-sizing:border-box;padding-block:96px 40px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:56px;align-items:center}
 .lx-root .lx-recording{margin:0;min-width:0}
-/* The poster is a lazy image under the video, so it never competes with the hero screenshots. The video loads only when it comes on screen. */
+/* The poster is a lazy image under the video, so it never competes with the hero screenshots. The video loads only when it comes near the screen. */
 .lx-root .lx-recording-stage{position:relative;aspect-ratio:1280/800}
 .lx-root .lx-recording-stage>img,.lx-root .lx-recording-stage>video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 .lx-root .lx-recording-stage>video{background:transparent}
 .lx-root .lx-recording figcaption{margin-top:12px;font-size:13px;color:#a1a1a1}
 html:not([data-theme=dark]) .lx-root .lx-recording figcaption{color:#4b5563}
+/* How far the recording has played, as a thin bar under it. */
+.lx-root .lx-scrub{height:3px;margin-top:10px;border-radius:2px;background:#e5e7eb;overflow:hidden}
+.lx-root .lx-scrub>span{display:block;height:100%;width:100%;background:var(--lx-accent);transform-origin:left;transform:scaleX(var(--lx-progress,0))}
+[dir=rtl] .lx-root .lx-scrub>span{transform-origin:right}
 @media(max-width:768px),(pointer:coarse){
-.lx-root .lx-rise{grid-template-columns:1fr;gap:24px;padding-block:40px}
+.lx-root .lx-rise{min-height:220svh}
+.lx-root .lx-rise-pin{grid-template-columns:1fr;gap:24px;align-content:center;padding-block:84px 24px}
+}
+/* Reduced motion: no scroll track. The recording shows its poster and its own play control. */
+@media(prefers-reduced-motion:reduce){
+.lx-root .lx-rise{min-height:0}
+.lx-root .lx-rise-pin{position:static;min-height:0}
+.lx-root .lx-scrub{display:none}
 }
 
 /* Until a screenshot arrives, its tiny inlined copy fills the frame, so the first paint already shows the app. */

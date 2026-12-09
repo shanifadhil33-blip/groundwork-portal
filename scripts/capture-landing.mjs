@@ -70,8 +70,15 @@ try {
   await cdp.send('Page.stopScreencast'); await context.close();
   const concat = list.map((f, i) => `file '${f.file}'\nduration ${i === list.length - 1 ? '2.500' : Math.max(0.01, list[i + 1].t - f.t).toFixed(3)}`).join('\n') + `\nfile '${list.at(-1).file}'\n`;
   await writeFile(join(temporary, 'list.txt'), concat);
-  ffmpeg(['-f', 'concat', '-safe', '0', '-i', join(temporary, 'list.txt'), '-vf', 'fps=30,scale=1280:800:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '26', '-movflags', '+faststart', '-an', out('plan.mp4')]);
-  ffmpeg(['-i', out('plan.mp4'), '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '38', '-row-mt', '1', '-an', out('plan.webm')]);
+  // The landing scrubs the recording with the scroll, so every encode has a keyframe each half second.
+  const source = join(temporary, 'plan-source.mp4');
+  ffmpeg(['-f', 'concat', '-safe', '0', '-i', join(temporary, 'list.txt'), '-vf', 'fps=30,scale=1280:800:flags=lanczos,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-an', source]);
+  const scrub = ['-g', '15', '-keyint_min', '15', '-sc_threshold', '0', '-bf', '0'];
+  for (const [width, height, suffix, h264, vp9] of [[1280, 800, '', '26', '40'], [720, 450, '-720', '25', '38']]) {
+    const scale = `scale=${width}:${height}:flags=lanczos`;
+    ffmpeg(['-i', source, '-vf', `${scale},format=yuv420p`, '-c:v', 'libx264', '-preset', 'slow', '-crf', h264, ...scrub, '-movflags', '+faststart', '-an', out(`plan${suffix}.mp4`)]);
+    ffmpeg(['-i', source, '-vf', scale, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', vp9, '-g', '15', '-auto-alt-ref', '0', '-lag-in-frames', '0', '-row-mt', '1', '-an', out(`plan${suffix}.webm`)]);
+  }
   ffmpeg(['-i', out('plan.mp4'), '-frames:v', '1', '-c:v', 'libwebp', '-quality', '80', out('plan-poster.webp')]);
-  console.log('Updated dashboard.webp, ravi-today.webp, plan.mp4, plan.webm and plan-poster.webp in public/landing, and lib/landing-placeholders.ts');
+  console.log('Updated dashboard.webp, ravi-today.webp, plan.mp4, plan.webm, plan-720.mp4, plan-720.webm and plan-poster.webp in public/landing, and lib/landing-placeholders.ts');
 } finally { await browser.close(); await rm(temporary, { recursive: true, force: true }); }

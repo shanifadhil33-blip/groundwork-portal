@@ -23,19 +23,22 @@ function ProductShots() {
     </div>
   </div>;
 }
-/** A short screen recording of the app on demo data: the owner approves today’s plan. */
+/** A short screen recording of the app on demo data: the owner approves today’s plan. Scrolling plays it forward. */
 function Recording() {
   return <figure className="lx-recording">
     <div className="lx-desktop-frame">
       <div className="lx-browser" aria-hidden="true"><span /><span /><span /><b>Groundwork</b></div>
       <div className="lx-recording-stage">
       <img src="/landing/plan-poster.webp" width={1280} height={800} alt="" loading="lazy" decoding="async" />
-      <video width={1280} height={800} muted loop playsInline preload="none" aria-label="Screen recording: the owner opens today’s plan, sees a technician picked for each job and approves it">
+      <video width={1280} height={800} muted playsInline preload="none" aria-label="Screen recording: the owner opens today’s plan, sees a technician picked for each job and approves it">
+        <source src="/landing/plan-720.webm" type="video/webm" media="(max-width: 768px)" />
+        <source src="/landing/plan-720.mp4" type="video/mp4" media="(max-width: 768px)" />
         <source src="/landing/plan.webm" type="video/webm" />
         <source src="/landing/plan.mp4" type="video/mp4" />
       </video>
       </div>
     </div>
+    <div className="lx-scrub" aria-hidden="true"><span /></div>
     <figcaption>Screen recording of the demo. The owner approves today’s plan.</figcaption>
   </figure>;
 }
@@ -50,7 +53,7 @@ export default function Landing() {
     <main id="main" className="lx-main">
       <div className="lx-story">
       <section className="lx-hero" aria-label="Introduction"><div className="lx-hero-copy"><SignedOutNote /><h1>Run every job from request to <span className="lx-highlight">done.</span></h1><p className="lx-for">Groundwork helps facility maintenance companies run their jobs, technicians and clients in one place.</p><Actions /><p className="lx-note">No sign up needed. The demo uses a sample company.</p><p className="lx-trust">Owners, office and technicians in one app. Voice notes in 22 languages.</p></div><ProductShots /></section>
-      <section className="lx-rise" aria-label="Groundwork at work"><p className="lx-reveal-text">A request becomes a plan.<br />A plan becomes progress.</p><Recording /></section>
+      <section className="lx-rise" aria-label="Groundwork at work"><div className="lx-rise-pin"><p className="lx-reveal-text">A request becomes a plan.<br />A plan becomes progress.</p><Recording /></div></section>
       <section className="lx-workflow" aria-label="How Groundwork works"><div className="lx-steps lx-reveal-text">
         <article><span className="lx-number">01</span><h2>Requests come in</h2><p>Clients send requests straight to your team, with the details in one place.</p></article>
         <article><span className="lx-number">02</span><h2>Your team schedules and works them</h2><p>Assign the work, set a date, and keep each job moving.</p></article>
