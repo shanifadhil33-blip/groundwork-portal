@@ -1,3 +1,4 @@
+import { actionSummaryAr, paymentNotesAr, whyNoteAr } from '../lib/ui/action-card-ar';
 import { readFileSync } from 'node:fs';
 import { afterAll, expect, it } from 'vitest';
 import { closePools, withSystem } from '../lib/db';
@@ -37,11 +38,28 @@ it('Imran in Arabic: moving the lobby lighting job asks which job, in Arabic, wi
   const r = await ask('imran', 'انقل مهمة إنارة الردهة إلى Ravi');
   expect(r.reply).toBe('أي مهمة تقصد؟');
   expect(r.choices.length).toBeGreaterThanOrEqual(2);
-  for (const choice of r.choices) expect(choice).toMatch(/^مهمة #\d+ تبديل إضاءة اللوبي، /);
+  for (const choice of r.choices) expect(choice).toMatch(/^مهمة #\d+ استبدال وحدة إضاءة الردهة، /);
   expect(JSON.stringify(r)).not.toMatch(/Safety first|997/);
 }, 60000);
 it('Ravi in Arabic: a job named by its Arabic title gets the report card for that job', async () => {
   const r = await ask('ravi', 'أصلحت تهوية السطح، انتهت المهمة');
   expect(r.pending_action?.tool).toBe('save_job_report');
-  expect(r.pending_action.summary).toMatch(/Job #67 Service rooftop ventilation/);
+  const card = r.pending_action.summary as string;
+  // Every card line is Arabic: the job title too, as the dashboard shows the sample job.
+  expect(card.split('\n')).toEqual(['حفظ تقرير العمل لـ مهمة #67 صيانة تهوية السطح', 'كيف انتهت: تم الإصلاح', 'ما قمت به: أصلحت تهوية السطح، انتهت المهمة', 'تُسجَّل المهمة على أنها تمت.']);
+  expect(r.pending_action.why).toBe('قلت: «أصلحت تهوية السطح، انتهت المهمة». كيف انتهت: تم الإصلاح. ما قمت به: أصلحت تهوية السطح، انتهت المهمة. تُسجَّل المهمة على أنها تمت.');
+  expect(`${card} ${r.pending_action.why}`).not.toMatch(/[A-Za-z]/);
 }, 60000);
+it('every change card is Arabic for Arabic readers', () => {
+  const order = { id: 'x', order_number: 12, title: 'Fix tap', status: 'scheduled', priority: 'normal', timezone: 'Asia/Dubai', due_on: '2026-12-20', scheduled_for: null };
+  const cases: [string, Record<string, unknown>][] = [
+    ['save_job_report', { outcome: 'needs_part', work: 'بدلت الحلقة' }], ['update_work_order_status', { status: 'in_progress' }], ['set_priority', { priority: 'high' }],
+    ['add_comment', { visibility: 'internal', body: 'ملاحظة' }], ['set_job_payment', { payment_status: 'paid' }], ['tick_job_step', { step: 'فحص', done: true }],
+    ['update_work_order_dates', { due_on: '2026-12-22' }], ['cancel_visit', {}], ['set_job_trade', { trade: 'plumbing' }], ['request_time_off', { kind: 'sick', starts_on: '2026-12-21' }],
+    ['create_request', { title: 'تسرب', priority: 'urgent', same_technician: true, preferred_window: 'غدًا صباحًا' }], ['set_approval_mode', { approval_mode: 'every' }],
+  ];
+  const title = (t: string) => t === 'Fix tap' ? 'إصلاح الصنبور' : t;
+  for (const [tool, args] of cases) expect(actionSummaryAr(tool, args, order, 'الموقع', 'Asia/Dubai', title), tool).not.toMatch(/[A-Za-z]/);
+  expect(paymentNotesAr('contract', { used: 2, allowed: 4, ended: false }).join(' ')).toBe('تخرج من قائمة الفوترة، فلا تصدر فاتورة. تظهر في السجل على أنها مشمولة بالعقد. ستكون هذه زيارة العقد رقم 3 من 4.');
+  expect(whyNoteAr('غيّر الأولوية؟', ['من عادية إلى عالية'])).toBe('قلت: «غيّر الأولوية». من عادية إلى عالية.');
+});
