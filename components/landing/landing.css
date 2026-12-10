@@ -237,7 +237,6 @@ html:not([data-theme=dark]) .lx-root .lx-recording figcaption{color:#4b5563}
 /* How far the recording has played, as a thin bar under it. */
 .lx-root .lx-scrub{height:3px;margin-top:10px;border-radius:2px;background:#e5e7eb;overflow:hidden}
 .lx-root .lx-scrub>span{display:block;height:100%;width:100%;background:var(--lx-accent);transform-origin:left;transform:scaleX(var(--lx-progress,0))}
-[dir=rtl] .lx-root .lx-scrub>span{transform-origin:right}
 @media(max-width:768px),(pointer:coarse){
 .lx-root .lx-watch{min-height:220svh}
 .lx-root .lx-watch-pin{padding-block:84px 24px}

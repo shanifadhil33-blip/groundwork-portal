@@ -53,7 +53,7 @@ import { companyMemoryContext } from './company-memory';
 import { needsAttention, attentionReply } from './attention';
 import { tools,callTool,datesAsked,type AgentContext } from '../agent/tools';
 import { allowedTool, ADMIN_ONLY } from '../agent/role-tools';
-import { jobSnapshot,logRefusal,recordSnapshot,REFUSAL_REASON,whyNote } from './agent-log';
+import { jobSnapshot,logRefusal,recordSnapshot,REFUSAL_REASON,typedAsk,whyNote } from './agent-log';
 import { contractNote,contractUse } from './payments';
 /** The client or site a record write touches: its name for the card, and the current values to show what changes. */
 /** The record a client or site tool acts on, with the country its labels and formats follow. */
@@ -384,7 +384,7 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
         offers.push(offer);offerByTool.set(call.name,offer);
        }
       }
-      await logRefusal(user,ws,{tool:call.name,args,summary,why:whyNote(question,offer?[`Offered to ask ${offer.to_name}.`]:[]).trim(),reason:refusal[1]}).catch(()=>undefined);
+      await logRefusal(user,ws,{tool:call.name,args,summary,why:whyNote(typedAsk(d.messages),offer?[`Offered to ask ${offer.to_name}.`]:[]).trim(),reason:refusal[1]}).catch(()=>undefined);
      }
      const offer=offerByTool.get(call.name);
      history.push({role:'result',name:call.name,result:{isError:true,content:[{type:'text',text:refusal[0]+(offer?` Nothing is sent yet. Say ${offer.to_name} can make this change and he can tap Ask ${offer.to_name} below to send the request. Never say you will ask or have asked.`:'')}]},id:call.id});continue;
@@ -404,7 +404,7 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
      if(saved){history.push({role:'result',name:call.name,result:{content:[{type:'text',text:'The note is already saved. Tell the person it is done.'}]},id:call.id});continue;}
      const result=await callTool(c,call.name,args);
      const note=(result.structuredContent as any)?.result;
-     const ask=d.messages.filter(m=>m.role==='user').at(-1)?.content??'';
+     const ask=typedAsk(d.messages);
      await inWorkspace(user,ws,x=>x.db.query('INSERT INTO assistant_actions(workspace_id,user_id,tool,args,summary,why,before,consumed_at,outcome) VALUES($1,$2,$3,$4,$5,$6,$7,now(),$8)',[ws,user,call.name,JSON.stringify(args),summary.slice(0,600),whyNote(ask,[role==='client'?'The note is saved on your request for the company to read.':'The note is saved on the job for the team only.']),JSON.stringify({id:(args as any).work_order_id,comment_id:note?.id??null}),result.isError?'failed':'done']));
      if(result.isError){history.push({role:'result',name:call.name,result,id:call.id});continue;}
      // The done reply is a server template with the person's name, never model text.
@@ -419,7 +419,7 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
     const pay=(args as any).payment_status;
     const knock=call.name==='set_job_payment'?(arabicCard?paymentNotesAr(pay,contractFacts as any):pay==='contract'?['It leaves the to bill list, so no invoice is made.','It shows as Covered by contract in the history.',contract].filter(Boolean):pay==='paid'?['It leaves the to bill list.','It shows as Paid in the history.']:['It goes back on the to bill list.']).map(l=>`• ${l}`).join('\n'):'';
     const card=knock?`${summary}\n${knock}`:summary;
-    const lastAsk=d.messages.filter(m=>m.role==='user').at(-1)?.content??'';
+    const lastAsk=typedAsk(d.messages);
     // Why: the person's own request plus what the change does, built here so it is always meaningful.
     const rest=card.split('\n').slice(1).map(l=>l.replace(/^•\s*/,'').trim()).filter(Boolean),effects=(arabicCard?MEMORY_EFFECT_AR:MEMORY_EFFECT)[call.name]?[(arabicCard?MEMORY_EFFECT_AR:MEMORY_EFFECT)[call.name]]:rest.length?rest:[card.split('\n')[0]];
     const why=(arabicCard?whyNoteAr:whyNote)(lastAsk,effects);

@@ -4,7 +4,7 @@ import { readTranslationCache, validTranslation } from '../lib/i18n';
 import { interfaceTranslation } from '../lib/ui-translation-templates';
 import { placeParts } from '../lib/ui/name-joins';
 import { actionResultAr, doneAr, whyNoteAr } from '../lib/ui/action-card-ar';
-import { whyNote } from '../lib/services/agent-log';
+import { typedAsk, whyNote } from '../lib/services/agent-log';
 
 const ar = readTranslationCache(readFileSync('public/i18n/ar-AE.json', 'utf8'), 'ar-AE');
 
@@ -57,5 +57,27 @@ describe('the change card why line and the Arabic reply after Yes', () => {
     const rest = text.replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/Imran|Bilal|Fix flickering office lights|Call first/g, '');
     expect(rest).not.toMatch(/[A-Za-z]{3,}/);
     expect(rest).toMatch(/\p{Script=Arabic}/u);
+  });
+});
+
+describe('PR 23 review fixes', () => {
+  it('keeps the typed words in the Why line after a job is tapped under Which job do you mean', () => {
+    const asked = [{ role: 'user', content: 'Make the lights job urgent' }, { role: 'assistant', content: 'Which job do you mean?' }];
+    expect(whyNote(typedAsk([...asked, { role: 'user', content: 'Job #37 Fix flickering office lights, Pine Terrace' }]))).toBe('Make the lights job urgent');
+    expect(typedAsk([{ role: 'user', content: 'اجعل مهمة الإضاءة عاجلة' }, { role: 'assistant', content: 'أي مهمة تقصد؟' }, { role: 'user', content: 'مهمة #37 إصلاح الإضاءة' }])).toBe('اجعل مهمة الإضاءة عاجلة');
+    // Typed fresh, not a tap under a question: the person's own words stay.
+    expect(typedAsk([{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hello.' }, { role: 'user', content: 'Job #37 make it urgent' }])).toBe('Job #37 make it urgent');
+    expect(typedAsk([{ role: 'user', content: 'Job #37 make it urgent' }])).toBe('Job #37 make it urgent');
+  });
+  it('shows a technician who sent a WhatsApp booking, read for that one visible job only', () => {
+    const src = readFileSync('lib/services/work-orders.ts', 'utf8');
+    expect(src).toMatch(/if\(!order\.whatsapp_sender&&c\.role==='technician'\)order\.whatsapp_sender=await withSystem\(async db=>\(await db\.query\("SELECT sender_name FROM job_suggestions WHERE workspace_id=\$1 AND work_order_id=\$2 AND source='whatsapp'/);
+    expect(src.indexOf("if(!order.whatsapp_sender&&c.role==='technician')")).toBeGreaterThan(src.indexOf('if(!order)throw missing();'));
+  });
+  it('sends a client’s Sent card with the Requests page so it never pushes the list down', () => {
+    expect(readFileSync('app/(app)/work-orders/page.tsx', 'utf8')).toMatch(/member\.role==='client'\?\[\[`\$\{base\}\/suggestions`,\(\)=>listSuggestions\(app\.user,member\.workspace_id\)\]/);
+  });
+  it('keeps the English landing left to right even when Arabic is chosen', () => {
+    expect(readFileSync('app/page.tsx', 'utf8')).toContain('className={`lx-root ${displayFont.variable}`} dir="ltr" lang="en"');
   });
 });

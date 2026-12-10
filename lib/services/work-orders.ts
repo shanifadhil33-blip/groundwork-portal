@@ -143,6 +143,9 @@ export async function getWorkOrder(user:string,ws:string,id:string) {
    JOIN clients cl ON cl.workspace_id=w.workspace_id AND cl.id=w.client_id
    JOIN workspaces ws ON ws.id=w.workspace_id WHERE w.workspace_id=$1 AND w.id=$2`,[ws,id])).rows[0];
   if(!order)throw missing();
+  // Technicians may not read the WhatsApp request itself (row security), so its sender is looked up for this one
+  // job only, after the read above proved they can see it. Only the sender's name leaves the database.
+  if(!order.whatsapp_sender&&c.role==='technician')order.whatsapp_sender=await withSystem(async db=>(await db.query("SELECT sender_name FROM job_suggestions WHERE workspace_id=$1 AND work_order_id=$2 AND source='whatsapp' ORDER BY decided_at DESC NULLS LAST LIMIT 1",[ws,id])).rows[0]?.sender_name??null);
   // Match node-postgres timestamp types and the API's existing ISO serialization.
   for(const nested of [order.site,order.client,...order.comments,...order.timeline])for(const key of ['created_at','updated_at'])if(nested[key])nested[key]=new Date(nested[key]);
   // Client users see where the work is, never the team's access notes, site contact or internal client notes.

@@ -5,6 +5,7 @@ import { useEffect,useRef,useState } from 'react';
 import { request } from '../../lib/ui/api';
 import { useApp } from './context';
 import { useResource } from './resource';
+import { Translated } from './app-words';
 import { MoreHorizontal } from 'lucide-react';
 import { Badge, Button, Card, Dropdown, ErrorState, RelativeTime, useToast } from '../ui';
 export function RequestSuggestions(){
@@ -18,7 +19,7 @@ export function RequestSuggestions(){
  if(r.error)return <ErrorState error={r.error} retry={r.reload}/>;
  const rows=r.data?.data.filter(s=>s.status!=='approved')??[];
  if(!rows.length)return null;
- return <section className="stack compact"><div className="section-title"><h2>Sent</h2></div><Card><ul className="list">{rows.map(s=><li key={s.id} className="list-row">
+ return <Translated><section className="stack compact"><div className="section-title"><h2>Sent</h2></div><Card><ul className="list">{rows.map(s=><li key={s.id} className="list-row">
   <span className="list-row-main">
    <span className="list-row-title"><span data-no-translate>{s.title}</span><Badge tone={s.status==='pending'?'neutral':'danger'}>{s.status==='pending'?'Waiting for the office':'Not accepted'}</Badge></span>
    {s.decline_reason&&<span className="list-row-meta" data-no-translate>{s.decline_reason}</span>}
@@ -26,5 +27,5 @@ export function RequestSuggestions(){
    {asking===s.id&&<span className="row"><span>Withdraw this request?</span><Button variant="danger" size="sm" busy={busy} busyLabel="Withdrawing" onClick={()=>void withdraw(s.id)}>Withdraw</Button><Button variant="secondary" size="sm" onClick={()=>setAsking(null)}>Keep it</Button></span>}
   </span>
   {s.work_order_id?<Link className="text-link" href={`/work-orders/${s.work_order_id}`}>Open job</Link>:s.status==='pending'&&asking!==s.id&&<Dropdown label={`More for ${s.title}`} icon={<MoreHorizontal aria-hidden="true"/>} menuWidth={220} options={[{value:'withdraw',label:'Withdraw request'}]} onChange={()=>setAsking(s.id)}/>}
- </li>)}</ul></Card></section>;
+ </li>)}</ul></Card></section></Translated>;
 }

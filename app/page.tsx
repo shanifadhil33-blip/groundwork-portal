@@ -49,7 +49,8 @@ export default function Landing() {
   // The hero screenshots start downloading with the page, before the stylesheet and scripts.
   preload('/landing/dashboard.webp', { as: 'image', fetchPriority: 'high' });
   preload('/landing/ravi-today.webp', { as: 'image', fetchPriority: 'high' });
-  return <div className={`lx-root ${displayFont.variable}`} data-hero={DEFAULT_HERO} suppressHydrationWarning>
+  // The landing copy is English only, so it always reads left to right, even when Arabic is chosen.
+  return <div className={`lx-root ${displayFont.variable}`} dir="ltr" lang="en" data-hero={DEFAULT_HERO} suppressHydrationWarning>
     <script dangerouslySetInnerHTML={{ __html: heroBootstrap }} />
     <RecordingScrub />
     <a className="lx-skip" href="#main">Skip to content</a>

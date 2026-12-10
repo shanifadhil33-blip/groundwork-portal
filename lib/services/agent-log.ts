@@ -24,6 +24,16 @@ export function whyNote(ask: string, _effects?: string[]) {
   const said = ask.replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
   return said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
 }
+/**
+ * The words the person typed for this change. A job tapped under a question such as "Which job do you mean?"
+ * only picks the job, so the Why line keeps the request typed before it.
+ */
+export function typedAsk(messages: { role: string; content: string }[]) {
+  const last = messages.at(-1), asked = messages.at(-2);
+  const tapped = last?.role === 'user' && /^(?:job|مهمة)\s*#\s*\d+/iu.test(last.content.trim()) && asked?.role === 'assistant' && /[?؟]\s*$/u.test(asked.content.trim());
+  const users = messages.filter(m => m.role === 'user');
+  return (tapped && users.length > 1 ? users.at(-2) : users.at(-1))?.content ?? '';
+}
 export function jobSnapshot(order: Record<string, any> | null) {
   if (!order) return null;
   return { id: order.id, ...Object.fromEntries(JOB_FIELDS.map(k => [k, order[k] instanceof Date ? order[k].toISOString() : order[k] ?? null])) };
