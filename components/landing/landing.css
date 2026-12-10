@@ -4,7 +4,6 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
 .lx-root a,.lx-root button{transition:background-color .14s ease-out,color .14s ease-out,transform .14s ease-out;border-radius:4px}
 .lx-root a:hover{color:#c69753}
 .lx-root a:active,.lx-root button:active{transform:translateY(1px)}
-.lx-root .lx-header-link:active,.lx-root .lx-config button:active{background:#242424}
 .lx-root :focus-visible{outline:2px solid #89a9b0;outline-offset:5px}
 .lx-root .lx-skip{position:fixed;left:24px;top:-80px;background:#c69753;color:#000;padding:12px 20px;z-index:60}
 .lx-root .lx-skip:focus{top:90px}
@@ -60,13 +59,6 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
 .lx-root .lx-agent-copy{max-width:540px}
 .lx-root .lx-agent h2{font-size:clamp(36px,4vw,58px);font-weight:500;letter-spacing:-.055em;line-height:1.1}
 .lx-root .lx-agent p{margin-top:24px;max-width:450px}
-/* A code card: a hairline frame and a header row, so the snippet reads as a tool, not a stray grey bar. */
-.lx-root .lx-config{margin-top:32px;max-width:460px;border:1px solid #262626;border-radius:12px;background:#0a0a0a;overflow:hidden}
-.lx-root .lx-config-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px 4px 16px;border-bottom:1px solid #1c1c1c;font-size:14px;color:#8a8a8a}
-.lx-root .lx-config code{display:block;padding:16px;font-size:14px;overflow-wrap:anywhere;line-height:1.7;user-select:all;color:#d6d6d6;font-family:var(--font-mono,ui-monospace),ui-monospace,SFMono-Regular,Menlo,monospace}
-.lx-root .lx-config button{color:#d6d6d6;background:transparent;min-height:44px;padding:8px 12px;border:0;border-radius:8px;white-space:nowrap;font-size:14px;font-weight:500}
-.lx-root .lx-config button:hover{background:#1c1c1c;color:#fff}
-.lx-root .lx-config button:active{background:#262626}
 .lx-root .lx-finale{min-height:110svh;display:flex;align-items:center;padding-block:100px}
 .lx-root .lx-finale h2{font-size:clamp(60px,8.8vw,134px);font-weight:500;letter-spacing:-.07em;line-height:1.03}
 .lx-root .lx-note{margin-top:22px;font-size:14px}
@@ -105,12 +97,13 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
    page: zero lag. Its extra rise, shrink, tilt and dissolve come from scroll driven keyframes the runtime builds
    (data-timeline=css) or, without scroll timelines, from transforms set in the scroll handler. The stage is wider
    than the screen so the mask's soft edge is never cut by the box; the root clips the overflow. */
-/* Phones: the finished building sits in the page flow under the hero, large and centred, and stays still.
+/* Phones: the building sits in the page flow under the hero, large and centred. While you scroll it stays
+   pinned under the header and the scroll builds it floor by floor (sequence-runtime.ts), then it scrolls away.
    The text below is always fully visible: no shrink, dissolve or fade on scroll. */
 .lx-root{overflow-x:clip}
 .lx-root .lx-story{position:relative}
-.lx-root .lx-scene{position:relative;inset:auto;order:1;height:min(104vw,500px);z-index:1;background:none;margin:0 0 8px;overflow:visible;pointer-events:none}
-.lx-root .lx-scene-sticky{position:static;height:100%;overflow:visible}
+.lx-root .lx-scene{position:relative;inset:auto;order:1;height:calc(min(104vw,500px) + 70svh);z-index:1;background:none;margin:0 0 8px;overflow:visible;pointer-events:none}
+.lx-root .lx-scene-sticky{position:sticky;top:64px;height:min(104vw,500px);overflow:visible}
 .lx-root .lx-visual{left:-12vw;right:auto;width:124vw;top:0;height:100%;opacity:1;transform:none;animation:none;
   -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 80%,rgba(0,0,0,.55) 90%,transparent 100%);
   mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 80%,rgba(0,0,0,.55) 90%,transparent 100%)}
@@ -130,7 +123,6 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
 .lx-root .lx-agent{min-height:0;padding-block:48px;align-items:flex-start}
 .lx-root .lx-agent h2{font-size:40px}
 .lx-root .lx-agent p{font-size:16px}
-.lx-root .lx-config code{font-size:14px;padding:14px}
 
 .lx-root .lx-finale{min-height:0;padding-block:48px 64px}
 .lx-root .lx-finale h2{font-size:clamp(55px,11vw,84px)}
@@ -139,6 +131,7 @@ body:has(.lx-root),html:has(.lx-root){background:#000}
 }
 @media (prefers-reduced-motion:reduce) and (max-width:768px),(prefers-reduced-motion:reduce) and (pointer:coarse){
 .lx-root .lx-scene{position:relative;inset:auto;order:1;height:52svh;overflow:visible}
+.lx-root .lx-scene-sticky{position:static;height:100%}
 .lx-root .lx-visual{left:-20vw;width:140vw;top:0;height:100%;transform:none;animation:none}
 .lx-root .lx-rise{margin-top:0}
 }
@@ -158,7 +151,6 @@ html:not([data-theme=dark]) .lx-root a:hover{color:#8a5d1f}
 html:not([data-theme=dark]) .lx-root :focus-visible{outline-color:#1f5f5b}
 html:not([data-theme=dark]) .lx-root .lx-header{background:rgba(255,255,255,.97);border-bottom-color:#e6e8eb}
 html:not([data-theme=dark]) .lx-root .lx-brand svg{color:#a8732a}
-html:not([data-theme=dark]) .lx-root .lx-header-link:active,html:not([data-theme=dark]) .lx-root .lx-config button:active{background:#eef0f2}
 html:not([data-theme=dark]) .lx-root .lx-secondary{border-color:#d4d8dd;color:#111418;background:#fff}
 html:not([data-theme=dark]) .lx-root .lx-secondary:hover{background:#f5f6f7;border-color:#9aa3ad;color:#111418}
 html:not([data-theme=dark]) .lx-root .lx-secondary:active{background:#eceef0}
@@ -167,11 +159,6 @@ html:not([data-theme=dark]) .lx-root .lx-scroll>span{background:#9aa3ad}
 html:not([data-theme=dark]) .lx-root .lx-rise p{color:#111418}
 html:not([data-theme=dark]) .lx-root .lx-legend{color:#4b5563}
 html:not([data-theme=dark]) .lx-root .lx-open{background:#eef0f2;box-shadow:none}
-html:not([data-theme=dark]) .lx-root .lx-config{border-color:#e2e5e9;background:#f8f9fa}
-html:not([data-theme=dark]) .lx-root .lx-config-head{border-bottom-color:#e6e8eb;color:#4b5563}
-html:not([data-theme=dark]) .lx-root .lx-config code{color:#1f2937}
-html:not([data-theme=dark]) .lx-root .lx-config button{color:#1f2937}
-html:not([data-theme=dark]) .lx-root .lx-config button:hover{background:#eef0f2;color:#111418}
 html:not([data-theme=dark]) .lx-root .lx-footer{border-top-color:#e6e8eb;background:#fff}
 /* Gold buttons on white: same gold, a soft shadow instead of the heavy night shadow. */
 html:not([data-theme=dark]) .lx-root .lx-primary{box-shadow:none}
@@ -183,7 +170,7 @@ html:not([data-theme=dark]) .lx-root .lx-media img,html:not([data-theme=dark]) .
 .lx-root .lx-seq-pic{display:contents}
 html[data-theme=dark] .lx-root .lx-seq-pic[data-tone=light],html:not([data-theme=dark]) .lx-root .lx-seq-pic[data-tone=dark]{display:none}
 
-/* Product first hero. The existing scene and its scroll story keep their own layout rules. */
+/* Product first hero. The building scene and its scroll story keep their own layout rules. */
 .lx-root{--lx-accent:#9A6A3E;--lx-surface:#000}
 html:not([data-theme=dark]) .lx-root{--lx-surface:#fff}
 
@@ -234,3 +221,32 @@ html[data-theme=dark] .lx-root .lx-brand{--primary-fg:#000}
 html:not([data-session]) .lx-root [data-variant=in],html[data-session=out] .lx-root [data-variant=in],html[data-session=in] .lx-root [data-variant=out]{display:none}
 .lx-root .lx-for{margin-top:16px;max-width:560px}
 .lx-root .lx-signed-out{display:inline-block;margin-bottom:16px;padding:8px 14px;border-radius:999px;background:#1c1c1c;color:#d6d6d6;font-size:14px}
+
+/* A real screen recording of the app. The section is a tall scroll track: the recording stays pinned in view
+   while the scroll plays it forward (experience.tsx). */
+.lx-root .lx-watch{position:relative;z-index:1;padding-inline:clamp(24px,7vw,112px);min-height:250svh;background:var(--lx-surface)}
+.lx-root .lx-watch-pin{position:sticky;top:0;min-height:100svh;box-sizing:border-box;padding-block:96px 40px;display:flex;align-items:center;justify-content:center}
+.lx-root .lx-watch .lx-recording{width:min(100%,1080px)}
+.lx-root .lx-recording{margin:0;min-width:0}
+/* The poster is a lazy image under the video, so it never competes with the hero screenshots. The video loads only when it comes near the screen. */
+.lx-root .lx-recording-stage{position:relative;aspect-ratio:1280/800}
+.lx-root .lx-recording-stage>img,.lx-root .lx-recording-stage>video{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.lx-root .lx-recording-stage>video{background:transparent}
+.lx-root .lx-recording figcaption{margin-top:12px;font-size:13px;color:#a1a1a1}
+html:not([data-theme=dark]) .lx-root .lx-recording figcaption{color:#4b5563}
+/* How far the recording has played, as a thin bar under it. */
+.lx-root .lx-scrub{height:3px;margin-top:10px;border-radius:2px;background:#e5e7eb;overflow:hidden}
+.lx-root .lx-scrub>span{display:block;height:100%;width:100%;background:var(--lx-accent);transform-origin:left;transform:scaleX(var(--lx-progress,0))}
+@media(max-width:768px),(pointer:coarse){
+.lx-root .lx-watch{min-height:220svh}
+.lx-root .lx-watch-pin{padding-block:84px 24px}
+}
+/* Reduced motion: no scroll track. The recording shows its poster and its own play control. */
+@media(prefers-reduced-motion:reduce){
+.lx-root .lx-watch{min-height:0}
+.lx-root .lx-watch-pin{position:static;min-height:0}
+.lx-root .lx-scrub{display:none}
+}
+
+/* Until a screenshot arrives, its tiny inlined copy fills the frame, so the first paint already shows the app. */
+.lx-root .lx-product img{background-size:cover;background-position:top center;background-repeat:no-repeat}

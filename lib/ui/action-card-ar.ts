@@ -10,6 +10,7 @@ import { formatPhone } from '../countries/rules';
  */
 type Order = { id: string; order_number: number; title: string; status: string; priority: string; timezone?: string; due_on?: string | null; scheduled_for?: string | null; quote_amount?: number | null };
 type Args = Record<string, any>;
+const jobHref = (id: string) => `/work-orders/${id}`;
 
 const STATUS: Record<string, string> = { open: 'مفتوحة', scheduled: 'مجدولة', in_progress: 'قيد التنفيذ', waiting_on_parts: 'بانتظار القطع', done: 'تمت', cancelled: 'ملغاة' };
 const PRIORITY: Record<string, string> = { low: 'منخفضة', normal: 'عادية', high: 'عالية', urgent: 'عاجلة' };
@@ -116,10 +117,69 @@ export function paymentNotesAr(status: string, contract: { used: number; allowed
     : status === 'paid' ? ['تخرج من قائمة الفوترة.', 'تظهر في السجل على أنها مدفوعة.'] : ['تعود إلى قائمة الفوترة.'];
 }
 
-/** The Why line in Arabic: the person's own words, then what the change does. */
-export function whyNoteAr(ask: string, effects: string[]) {
+/** The Why line in Arabic: only the person's own words, as they wrote them. */
+export function whyNoteAr(ask: string, _effects?: string[]) {
   const said = ask.replace(/\s+/g, ' ').trim().replace(/[.!?؟]+$/, '');
-  const quote = said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
-  const does = effects.map(e => e.replace(/\s+/g, ' ').trim().replace(/[.:]+$/, '')).filter(Boolean).join('. ');
-  return `${quote ? `قلت: «${quote}». ` : ''}${does ? (/[.?!؟]$/.test(does) ? does : `${does}.`) : ''}`.slice(0, 400);
+  return said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
 }
+
+/** The Agent's reply after Yes, in Arabic. Same branches as actionResult in assistant-replies.ts, built from fixed words. */
+export function actionResultAr(tool: string, args: Args, order?: Order | null, target?: string, shownTitle: (title: string) => string = t => t) {
+  if (tool === 'cancel_visit') return 'أُلغيت مهمتك. أُبلغ الفني والمشرفون.';
+  if (tool === 'reschedule_visit') return 'نُقل موعد زيارتك. أُبلغ الفني والمشرفون.';
+  if (tool === 'suggest_contact_name') return `حُفظت جهة الاتصال هذه باسم ${plain(args.nickname)} لك وحدك.`;
+  if (tool === 'fill_onboarding') return 'حُفظت إجابات الإعداد. راجعها في شاشة الإعداد.';
+  if (tool === 'send_team_message') return 'أُرسلت رسالتك في مساحة الفريق.';
+  if (tool === 'send_message') return 'أُرسلت رسالتك. يصل إلى القارئ إشعار.';
+  if (tool === 'suggest_job') return 'أُرسلت المهمة التي اقترحتها للمراجعة.';
+  if (tool === 'approve_suggestion') return 'قُبل الاقتراح وأُنشئت مهمته. تصل إلى المرسل رسالة.';
+  if (tool === 'withdraw_request') return 'سُحب طلبك.';
+  if (tool === 'decline_suggestion') return `لم يُقبل الطلب. يصل إلى المرسل هذا السبب: ${plain(args.reason)}`;
+  if (tool === 'create_request' && order && !order.order_number) return 'وصل الطلب. ستراجعه شركة الصيانة.';
+  if (tool === 'set_worker_skills') return `حُفظ ما يقوم به ${plain(target ?? 'هذا الشخص')}.`;
+  if (tool === 'set_approval_mode') return args.approval_mode === 'every' ? 'سأسأل قبل كل تغيير من الآن.' : 'سأسأل قبل التغييرات المهمة وأحفظ الملاحظات البسيطة فورًا.';
+  if (tool === 'set_member_roles') return `حُفظت أدوار ${plain(target ?? 'هذا الشخص')}.`;
+  if (tool === 'rename_role') return args.name ? `أصبح اسم دور ${ROLE[args.role] ?? args.role} الآن ${plain(args.name)}.` : `عاد دور ${ROLE[args.role] ?? args.role} إلى اسمه الأصلي.`;
+  if (tool === 'add_worker') return `أُضيف ${plain(args.name)}. افتح صفحة الفريق واضغط تسجيل دخول جديد لإنشاء رمز.`;
+  if (tool === 'request_time_off') return `أُرسل طلب إجازتك: ${offSpanAr(args.kind ?? 'off', args.starts_on, args.ends_on)}. سأخبرك عندما يرد مشرفك.`;
+  if (tool === 'decide_time_off') return args.decision === 'approved' ? 'تمت الموافقة. تظهر في الجدول الآن.' : 'رُفض الطلب. تصله رسالة.';
+  if (tool === 'remember_word') return 'حُفظت الكلمة. تجدها في صفحة الذاكرة.';
+  if (tool === 'forget_word') return 'حُذفت الكلمة.';
+  if (tool === 'correct_company_memory') return 'التصحيح ينتظر الموافقة. لم يعد الدرس القديم مستخدمًا.';
+  if (tool === 'delete_company_memory') return 'حُذف الدرس. لن تستخدمه خطة المساعد التالية.';
+  if (tool === 'remember_about_me') return 'حُفظت. تجدها في صفحة الذاكرة.';
+  if (tool === 'forget_about_me') return 'نُسيت. لن أستخدمها مرة أخرى.';
+  if (tool === 'set_call_me') return 'سأناديك بهذا الاسم من الآن.';
+  if (tool === 'ask_supervisor') return 'أُرسل السؤال إلى مشرفك. لا يتغير شيء حتى يرد. سأخبرك عندما يرد.';
+  if (!order) return tool === 'reject_queue_row' ? `رُفض ${plain(target ?? 'الصف المحدد')}: ${plain(args.reason)}` : `حُدّث ${plain(target ?? 'الصف المحدد')}.`;
+  const link = `[مهمة #${order.order_number} ${plain(shownTitle(String(order.title ?? ''))).replace(/[[\]\r\n]/g, ' ')}](/work-orders/${order.id})`;
+  if (tool === 'update_work_order_status') return `نُقلت ${link} إلى ${STATUS[args.status] ?? args.status}.`;
+  if (tool === 'assign_work_order') return `أُسندت ${link} إلى ${plain(target && target !== 'nobody' ? target : 'لا أحد')}.`;
+  if (tool === 'set_job_payment') return `سُجلت ${link} على أنها ${PAYMENT[args.payment_status] ?? ''}.`;
+  if (tool === 'set_job_trade') return `حُدد نوع العمل لـ ${link}: ${args.trade ? TRADE[args.trade] ?? args.trade : 'أي'}.`;
+  if (tool === 'set_priority') return `تغيرت أولوية ${link} إلى ${PRIORITY[args.priority] ?? args.priority}.`;
+  if (tool === 'report_price_change') return `تغيّر السعر. يتوقف العمل حتى يوافق العميل على السعر. ${link}`;
+  if (tool === 'report_client_refused') return `رفض العميل. أُغلقت الزيارة. ${link}`;
+  if (tool === 'send_quote') return `أُرسل سعر ${link}. سأخبرك عندما يرد العميل.`;
+  if (tool === 'answer_quote') return args.decision === 'approved' ? `تمت الموافقة على سعر ${link}. يمكن للفريق المتابعة.` : `رُفض سعر ${link}. سيتواصل معك الفريق.`;
+  if (tool === 'confirm_visit') return `تأكد موعد الزيارة لـ ${link}.`;
+  if (tool === 'tick_job_step' || tool === 'add_job_material') return `حُفظت قائمة الخطوات والمواد. ${link}`;
+  if (tool === 'save_job_report') return args.outcome === 'needs_part' ? `حُفظ التقرير في ${link}. تنتظر المهمة القطعة الآن.` : args.outcome === 'cant_fix' ? `حُفظ التقرير في ${link}. سيطّلع عليه مشرفك.` : `حُفظ التقرير في ${link}. انتهت المهمة، أحسنت.`;
+  if (tool === 'add_comment') return `أُضيفت ${args.visibility === 'internal' ? 'ملاحظة داخلية' : 'تعليق يراه العميل'} إلى ${link}.\n\n${plain(args.body)}`;
+  if (tool === 'update_work_order_dates') return `حُدّثت تواريخ ${link}.`;
+  return `أُنشئت ${link}.`;
+}
+
+/** Arabic reply after Yes for client, site and equipment writes. */
+export function recordResultAr(tool: string, args: Args, target?: { label: string }) {
+  const name = plain(target?.label ?? 'السجل المحدد');
+  if (tool === 'add_asset') return `أُضيف ${plain(args.name)} في ${name}.`;
+  if (tool === 'create_client') return `أُضيف العميل ${plain(args.name)}.`;
+  if (tool === 'create_site') return `أُضيف الموقع ${plain(args.name)} إلى ${name}.`;
+  return `حُدّث ${tool === 'update_site' ? 'الموقع' : 'العميل'} ${name}.`;
+}
+
+/** "Done, Imran." in Arabic, before the result. */
+export const doneAr = (first: string, text: string) => `تم${first ? ` يا ${plain(first)}` : ''}. ${text}`;
+export const savedNoteAr = (name: string, order: { id: string; order_number: number; title: string }, shownTitle: (title: string) => string = t => t) =>
+  doneAr(name, `حفظت ملاحظتك في مهمة #${order.order_number} ${plain(shownTitle(order.title))}. [افتح المهمة](${jobHref(order.id)})`);

@@ -147,3 +147,31 @@ it('replaces a failed racer while the other provider is still pending',async()=>
  expect(await withFallback('assistant',()=>({}),(_p,data)=>data.choices[0].message.content,{},[p('gemini'),p('kilo'),p('groq')])).toBe('Ready');
  expect(fetcher).toHaveBeenCalledTimes(3);expect(slowSignal?.aborted).toBe(true);
 });
+it('moves on from a busy model (503 high demand) to the next free provider, then to the same provider’s other models',async()=>{
+ const gemini=p('gemini'),lite={...gemini,name:'gemini/lite',model:'lite'},openrouter=p('openrouter');
+ const fetcher=vi.fn().mockImplementation(async(url:string,options:any)=>{
+  const model=JSON.parse(options.body).model;
+  if(url.includes('openrouter'))return new Response('free-models-per-day',{status:429});
+  return model==='lite'?answer('Done'):new Response(JSON.stringify({error:{code:503,message:'This model is currently experiencing high demand.',status:'UNAVAILABLE'}}),{status:503});
+ });
+ vi.stubGlobal('fetch',fetcher);
+ expect(await withFallback('assistant',q=>({model:q.model}),(_p,data)=>data.choices[0].message.content,{},[gemini,openrouter,lite])).toBe('Done');
+ expect(fetcher.mock.calls.map(call=>JSON.parse(call[1].body).model)).toEqual(['first','first','lite']);
+});
+it('after a timeout, uses the time left on the provider’s other models before giving up',async()=>{
+ const slow=p('gemini'),second={...slow,name:'gemini/second',model:'second'},third={...slow,name:'gemini/third',model:'third'};
+ const fetcher=vi.fn().mockImplementation(async(_url:string,options:any)=>{
+  if(JSON.parse(options.body).model==='third')return answer('Done');
+  return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(Object.assign(new Error('timeout'),{name:'TimeoutError'}))));
+ });
+ vi.stubGlobal('fetch',fetcher);
+ expect(await withFallback('assistant',q=>({model:q.model}),(_p,data)=>data.choices[0].message.content,{timeout:200},[slow,second,third])).toBe('Done');
+ expect(fetcher.mock.calls.map(call=>JSON.parse(call[1].body).model)).toEqual(['first','second','third']);
+});
+it('tries a model resting after a short failure in an earlier request when nothing else is left',async()=>{
+ const only=p('gemini');
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(new Response('busy',{status:503})));
+ expect(await withFallback('assistant',()=>({}),()=>true,{},[only])).toBeNull();
+ const fetcher=vi.fn().mockResolvedValue(answer('OK'));vi.stubGlobal('fetch',fetcher);
+ expect(await withFallback('assistant',()=>({}),()=>true,{},[only])).toBe(true);expect(fetcher).toHaveBeenCalledTimes(1);
+});

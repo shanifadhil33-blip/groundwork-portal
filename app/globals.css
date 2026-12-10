@@ -978,7 +978,11 @@ label {
   min-width: 100%;
 }
 .tabs > [role='tab'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: var(--h-lg);
+  min-width: 44px;
   padding: 0;
   color: var(--text-2);
   font-weight: var(--w-medium);
@@ -1266,8 +1270,12 @@ button.list-row:active {
   .sidebar-company {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
     color: var(--text);
     font-weight: var(--w-semibold);
   }

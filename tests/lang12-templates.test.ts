@@ -9,7 +9,8 @@ it.each(LANGUAGES.filter(l=>!isEnglish(l.code)))('$code uses static count and ac
  for(const source of ['68 jobs','3 clients','278 entries','1 request to check','Notifications, 20 unread','Expires in 7 days','2 of 12 visits used','Practice data. It resets every 6 hours.']) {
   const translated=replaceTranslation(source,words);
   expect(translated,`${code}: ${source}`).not.toBe(source);
-  for(const number of source.match(/\d+/g)??[])expect(translated).toContain(number);
+  // A file may write the number one as a word ("طلب جديد واحد"); every other number stays as digits.
+ for(const number of source.match(/\d+/g)??[])if(!(number==='1'&&words[source]===translated))expect(translated).toContain(number);
  }
  const translated=replaceTranslation('Real name: Ravi',words);
  expect(translated).not.toBe('Real name: Ravi');expect(translated).toContain('Ravi');

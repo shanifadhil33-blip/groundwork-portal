@@ -1,3 +1,4 @@
+import { storyProgress } from '../../lib/landing/hero';
 import type * as Three from 'three';
 export async function createScene(host: HTMLDivElement, main: HTMLElement, canvas: HTMLCanvasElement, context: WebGL2RenderingContext): Promise<() => void> {
   const T = await import('three');
@@ -50,7 +51,7 @@ export async function createScene(host: HTMLDivElement, main: HTMLElement, canva
   let frame = 0, visible = true, stopped = false, pointerX = 0, pointerY = 0;
   function draw() {
     frame = 0; if (stopped || !visible || document.hidden) return;
-    const progress = Math.max(0, Math.min(1, -main.getBoundingClientRect().top / (main.offsetHeight - innerHeight)));
+    const progress = storyProgress(main);
     building.rotation.y = -.35 + progress * .8 + pointerX * .035;
     building.rotation.x = pointerY * .018;
     core.scale.y = Math.max(.03, Math.min(1, (progress + .03) / .33));

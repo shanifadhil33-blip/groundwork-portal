@@ -1,40 +1,33 @@
-# Landing hero comparison
+# Landing media
 
-`/` and `/?hero=code` use scroll-assembled SVG floors on phones, small/coarse-pointer screens, and desktop fallbacks. Open → Scheduled → Done crossfades dusty blue → ochre → sage/teal. Reduced motion shows the finished building. Desktop three.js eligibility and scene are unchanged. Mobile sections now size to their content, with one compact sticky visual bounded by the hero/steps story. Copy, section order, footer, fixed-header CTA, Geist, black background, and glass headline highlights are preserved.
+The screenshots and the screen recording on `/` are captures of the current app running on the demo data. The one exception is the scrolling building behind the story, which is kept on purpose: it is the 3D scene (`components/landing/scene.ts`) and its pre-rendered frames (`public/landing/seq`, `seq-light`, `building-*`), and it is never presented as the app.
 
-`/?hero=media` uses a responsive poster immediately, then loads a muted decorative video near the viewport only when reduced motion and Save-Data are off. Scroll scrubs its five-second timeline; the poster remains behind it and handles failures. Query selection runs in a tiny inline bootstrap plus a client effect; the page never reads server search parameters.
+| File | What it shows | Size |
+| --- | --- | --- |
+| `public/landing/dashboard.webp` | Imran (owner) Home on a laptop, light theme, 1440 × 900 at 2x | 2880 × 1800 |
+| `public/landing/ravi-today.webp` | Ravi (technician) Today on a phone, light theme, 390 × 844 at 3x | 1170 × 2532 |
+| `public/landing/plan.mp4`, `plan.webm` | About 9 s screen recording: Imran opens today's plan and approves it | 1280 × 800 |
+| `public/landing/plan-720.mp4`, `plan-720.webm` | The same recording for screens up to 768 px wide | 720 × 450 |
+| `public/landing/plan-poster.webp` | First frame of that recording | 1280 × 800 |
 
-## Assets
+The two screenshots sit in the hero. Both have fixed width and height, load eagerly with high priority and are preloaded from the page head, so the first image is there at first paint with no blank gap. The recording sits in the section under the hero, which is a tall scroll track. The line and the recording stay pinned on screen while you scroll through it, and the scroll position sets the recording's time: scrolling down plays it forward, scrolling up plays it back, and a thin bar under it shows how far it has got. The video loads only when the section comes near the screen; until then its poster shows. Every encode has a keyframe each half second so seeking stays smooth. With reduced motion there is no scroll track: the recording shows its poster and its own play control.
 
-All derivatives are in `public/landing/`. The generated original is archived at `design/building-night-source.png` and is never referenced by the page.
+## Refreshing the captures
 
-| Asset | Dimensions | Bytes |
-| --- | --- | ---: |
-| Original PNG (archive) | 1536 × 1024 | 1,467,135 |
-| Desktop poster | 1600 × 1066 WebP | 95,984 |
-| Phone poster | 800 × 534 WebP | 32,000 |
-| Desktop MP4 | 1280 × 854 | 534,242 |
-| Desktop WebM | 1280 × 854 | 646,621 |
-| Phone MP4 | 720 × 480 | 262,133 |
-| Phone WebM | 720 × 480 | 267,588 |
+Start the app on the demo data (for example `pnpm build && pnpm start`), then run:
 
-Videos are 5 seconds at 24 fps, H.264/VP9, with a 12-frame GOP; MP4 uses faststart. A 2% camera push accompanies perspective-aligned floor brightness ramps. Every poster is below 120 KB and every video below 900 KB.
+```
+BASE_URL=http://localhost:3000 node scripts/capture-landing.mjs
+```
 
-## Tuning
+The script starts the Imran and Ravi demos through `/api/demo/start`, takes the two screenshots and records the plan approval with the browser screencast, then encodes the recording with ffmpeg. It needs Playwright (from `e2e/` or the global install) and ffmpeg on the path.
 
-- Change only `DEFAULT_HERO` in `lib/landing/hero.ts` to select the default.
-- `buildingFrame` controls SVG floor staggering and status crossfades. `experience.tsx` controls scroll thresholds, the 240px media preload margin, and scrubbing.
-- The compact CSS rule uses `clamp(170px,26svh,230px)` for the stage. The fixed header remains above it. No mobile section reserves viewport-height spacer gaps.
-- Run `bash lib/landing/generate-media.sh` from the repo root to recreate derivatives. Adjust `band`, `ramp`, zoom, CRF, or GOP there. Assets are native responsive images with explicit dimensions; videos have no source URLs until eligible.
+`tests/landing.test.tsx` checks the image sizes, the recording markup and the byte budgets.
 
-## Validation
+## The scrolling building
 
-`pnpm typecheck` passes. The requested `pnpm exec vitest run tests/landing.test.tsx` is blocked by the sandbox's read-only `node_modules/.vite-temp`. All 19 landing tests pass with a temporary native-loaded Vitest config that omits database setup and uses `/tmp` for cache. Tests cover server copy/order, query/bootstrap selection, reduced motion, video loading gates, responsive dimensions, and asset budgets. FFprobe confirms dimensions/codecs/duration; start/end video frames were inspected.
-
-Phone browser verification at 390×844 and 360×740 remains required outside this sandbox: starting Next returned `listen EPERM`, and Chromium launch was blocked by socket permissions. The compact layout is implemented, but actual device scrolling/hydration and visual gap checks could not be verified here.
-
-## Image provenance
-
-Created with the built-in image generation tool. Prompt: “Use case: ads-marketing. Asset type: website architectural hero image, landscape 3:2 composition. A single striking modern nine-storey mid-rise building at night, clean elevated three-quarter isometric view, entire building visible centered with modest black margin. Pure solid #000000 background and black ground, no scenery. Restrained photoreal architectural model photography, matte charcoal concrete, precise stacked floor plates with subtle upper setbacks and recessed windows. Floors lit internally in warm ochre #C69753 and terracotta #C8845B, with a few dusty blue #89A9B0 windows. Crisp restrained editorial lighting, readable silhouette, tactile matte materials. No text, no people, no logos, no lens flares, no bloom, no glows, no gradients in background, no other objects. Building fills most of the frame vertically. Save the generated image as an available local file.”
-
-Product screenshots can be refreshed from a local server with `BASE_URL=http://localhost:3000 node scripts/capture-landing.mjs`. The script uses the existing e2e Playwright install and ffmpeg, captures Imran's dashboard and Arif's Hindi voice view, hides development controls, and refuses captures containing the retired job prefix.
+- Laptops with WebGL draw the live 3D scene; other laptops and all phones draw the pre-rendered frames of the same scene (`components/landing/sequence-runtime.ts`).
+- On phones the building sits under the hero and stays pinned under the header while you scroll, and the scroll builds it floor by floor; then it scrolls away. It used to be a still picture on phones (commit 408d460).
+- Reduced motion or data saving shows the finished building, still.
+- Its timing covers only the story (hero, line, steps). The recording section after it is left out (`storyProgress` in `lib/landing/hero.ts`).
+- `lib/landing/generate-media.sh` rebuilds the building posters and videos from `design/building-night-source.png`.

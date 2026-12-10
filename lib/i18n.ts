@@ -53,7 +53,9 @@ export function plainHyphens(text: string): string { return text.replace(/(?<=[\
 export function validTranslation(source: string, translated: unknown, lang?: string): translated is string {
   if (typeof translated !== 'string' || !translated.trim() || translated.length > 4000) return false;
   const expected = protectedTokens(source).sort(), actual = protectedTokens(translated).sort();
-  if (JSON.stringify(expected) !== JSON.stringify(actual)) return false;
+  // A count of one may be written as a word, as Arabic does ("1 job" is "مهمة واحدة"). Any other number must stay.
+  const oneAsWord = expected.length === 1 && expected[0] === '1' && !actual.length;
+  if (!oneAsWord && JSON.stringify(expected) !== JSON.stringify(actual)) return false;
   // Dashes in identifiers, email addresses and dates are data and must remain.
   let rest = translated.replace(protectedPattern, '');
   // A hyphen inside a word is spelling in these languages, not a dash. Spaced dashes are still refused.
@@ -72,6 +74,8 @@ const SCRIPTS: Record<string, RegExp> = { 'ar-AE': /\p{Script=Arabic}/u, ur: /\p
   hi: /\p{Script=Devanagari}/u, ne: /\p{Script=Devanagari}/u, bn: /\p{Script=Bengali}/u, ml: /\p{Script=Malayalam}/u, ta: /\p{Script=Tamil}/u,
   am: /\p{Script=Ethiopic}/u, ti: /\p{Script=Ethiopic}/u, 'zh-CN': /\p{Script=Han}/u };
 /** Text already written in the reader's own script (Arabic for Arabic, no Latin letters): the page shows it as it is. */
+/** Groundwork is the product name. Agent is an interface label translated as the assistant. */
+export const KEEP_AS_IS = new Set(['Groundwork']);
 export function inReaderScript(text: string, lang?: string): boolean {
   const script = lang ? SCRIPTS[lang] : undefined;
   return !!script && script.test(text) && !/\p{Script=Latin}/u.test(text) && rightScript(text, lang);

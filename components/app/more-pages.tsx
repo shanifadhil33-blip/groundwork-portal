@@ -5,6 +5,7 @@ import { Card, EmptyState, ErrorState, Skeleton } from '../ui';
 import { Translated } from './app-words';
 import { useApp } from './context';
 import { Equipment } from './equipment';
+import type { Asset } from '../../lib/ui/assets';
 import { HelpFeedback } from './help-feedback';
 import { NoAccess } from './no-access';
 import { useResource } from './resource';
@@ -53,16 +54,19 @@ export function SitesPage() {
   const { member } = useApp();
   const base = member?.role === 'client' ? `/api/workspaces/${member.workspace_id}` : null;
   const sites = useResource<{ id: string; name: string }[]>(base ? `${base}/request-sites` : null);
+  // All equipment in one request, shown with the sites, so the cards do not grow and push each other down after load.
+  const assets = useResource<Asset[]>(base ? `${base}/assets` : null);
   if (member && member.role !== 'client') return <NoAccess />;
   const list = Array.isArray(sites.data) ? sites.data : [];
+  const units = Array.isArray(assets.data) ? assets.data : null;
   return (
     <Translated>
       <div className="page">
         <PageHeader><div className="page-title"><h1>Sites</h1><p>Your buildings and the equipment in each one.</p></div></PageHeader>
         {sites.error ? <ErrorState error={sites.error} retry={sites.reload} />
-          : sites.loading ? <div className="stack compact"><Skeleton className="skeleton-row" /><Skeleton className="skeleton-row" /></div>
+          : sites.loading || (assets.loading && !assets.error) ? <div className="stack compact"><Skeleton className="skeleton-card" /><Skeleton className="skeleton-card" /></div>
           : !list.length ? <EmptyState title="No sites yet." action={<Link className="button secondary" href="/messages">Message your maintenance company</Link>}>Your maintenance company adds your buildings. Ask them to add one.</EmptyState>
-          : list.map(site => <Card key={site.id} className="stack compact"><h2 data-no-translate>{site.name}</h2><Equipment base={base!} siteId={site.id} /></Card>)}
+          : list.map(site => <Card key={site.id} className="stack compact"><h2 data-no-translate>{site.name}</h2><Equipment base={base!} siteId={site.id} initial={units?.filter(a => a.site_id === site.id)} /></Card>)}
       </div>
     </Translated>
   );

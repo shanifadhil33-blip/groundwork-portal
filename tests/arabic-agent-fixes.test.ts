@@ -47,7 +47,7 @@ it('Ravi in Arabic: a job named by its Arabic title gets the report card for tha
   const card = r.pending_action.summary as string;
   // Every card line is Arabic: the job title too, as the dashboard shows the sample job.
   expect(card.split('\n')).toEqual(['حفظ تقرير العمل لـ مهمة #67 صيانة تهوية السطح', 'كيف انتهت: تم الإصلاح', 'ما قمت به: أصلحت تهوية السطح، انتهت المهمة', 'تُسجَّل المهمة على أنها تمت.']);
-  expect(r.pending_action.why).toBe('قلت: «أصلحت تهوية السطح، انتهت المهمة». كيف انتهت: تم الإصلاح. ما قمت به: أصلحت تهوية السطح، انتهت المهمة. تُسجَّل المهمة على أنها تمت.');
+  expect(r.pending_action.why).toBe('أصلحت تهوية السطح، انتهت المهمة');
   expect(`${card} ${r.pending_action.why}`).not.toMatch(/[A-Za-z]/);
 }, 60000);
 it('every change card is Arabic for Arabic readers', () => {
@@ -61,5 +61,5 @@ it('every change card is Arabic for Arabic readers', () => {
   const title = (t: string) => t === 'Fix tap' ? 'إصلاح الصنبور' : t;
   for (const [tool, args] of cases) expect(actionSummaryAr(tool, args, order, 'الموقع', 'Asia/Dubai', title), tool).not.toMatch(/[A-Za-z]/);
   expect(paymentNotesAr('contract', { used: 2, allowed: 4, ended: false }).join(' ')).toBe('تخرج من قائمة الفوترة، فلا تصدر فاتورة. تظهر في السجل على أنها مشمولة بالعقد. ستكون هذه زيارة العقد رقم 3 من 4.');
-  expect(whyNoteAr('غيّر الأولوية؟', ['من عادية إلى عالية'])).toBe('قلت: «غيّر الأولوية». من عادية إلى عالية.');
+  expect(whyNoteAr('غيّر الأولوية؟', ['من عادية إلى عالية'])).toBe('غيّر الأولوية');
 });

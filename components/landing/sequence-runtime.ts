@@ -1,4 +1,4 @@
-import { clamp } from '../../lib/landing/hero';
+import { clamp, storyProgress } from '../../lib/landing/hero';
 import { BUILDING_CROP, FRAME_COUNT, blendFrames, fitFrame, flowState, frameFloat, frameSrc, type FrameFormat, loadOrder, phoneCurve, phoneGeometry, phoneKeyframes, type PhoneLayout, phonePath, phoneTransform, SEQ_START } from '../../lib/landing/sequence';
 
 export type SequenceOptions = { reducedMotion: boolean; saveData: boolean; phone: () => boolean };
@@ -14,11 +14,9 @@ function documentTop(element: HTMLElement) {
 /**
  * Draws the pre-rendered building into .lx-seq-canvas from scroll position. Returns a cleanup.
  *
- * Phones: the stage sits in the document flow, so its position is the page's own scroll (handled by the
- * compositor, zero lag). The extra rise, shrink, slight tilt and dissolve, and the text fades, are CSS scroll
- * driven animations sampled from one curve, so they also run on the compositor. Browsers without scroll
- * timelines get the same values set synchronously in the scroll handler. Nothing is eased toward a target:
- * the frame index is read straight from the scroll position (with a crossfade between neighbouring frames).
+ * Phones: the stage sits in the document flow under the hero and is pinned under the header while you scroll
+ * past it; the scroll builds the building, then it scrolls away. Nothing is eased toward a target: the frame
+ * index is read straight from the scroll position (with a crossfade between neighbouring frames).
  * Desktop without WebGL: the frames play in place, in the desktop layout.
  */
 export function startSequence(root: HTMLElement, options: SequenceOptions): () => void {
@@ -32,7 +30,9 @@ export function startSequence(root: HTMLElement, options: SequenceOptions): () =
   const hero = root.querySelector<HTMLElement>('.lx-hero');
   const context = canvas?.getContext('2d');
   if (!visual || !canvas || !main || !story || !hero || !context) return () => {};
-  const still = options.reducedMotion || options.saveData || options.phone();
+  const scene = root.querySelector<HTMLElement>('.lx-scene');
+  const pin = root.querySelector<HTMLElement>('.lx-scene-sticky');
+  const still = options.reducedMotion || options.saveData;
   const compositor = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()');
   const images: HTMLImageElement[] = [];
   const loaded = new Array<boolean>(FRAME_COUNT).fill(false);
@@ -90,8 +90,13 @@ export function startSequence(root: HTMLElement, options: SequenceOptions): () =
   function sceneProgress() {
     if (still) return 1;
     if (layout) return SEQ_START + (1 - SEQ_START) * phoneCurve(clamp(scrollY / layout.range / .92));
-    if (options.phone()) return SEQ_START;
-    return clamp(-main!.getBoundingClientRect().top / Math.max(1, main!.offsetHeight - innerHeight));
+    if (options.phone() && scene && pin) {
+      // Phones: the building is in the page flow under the hero and stays pinned under the header for a while.
+      // It starts as a foundation and is finished just as the pin lets go and it scrolls away.
+      const span = Math.max(1, documentTop(scene) + scene.offsetHeight - pin.offsetHeight - (parseFloat(getComputedStyle(pin).top) || 0));
+      return SEQ_START + (1 - SEQ_START) * clamp(scrollY / span);
+    }
+    return storyProgress(main!);
   }
   function resize() {
     const ratio = Math.min(devicePixelRatio || 1, 2);
