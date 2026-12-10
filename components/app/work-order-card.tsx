@@ -1,12 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useContext, useMemo } from 'react';
-import { isEnglish, replaceTranslation } from '../../lib/i18n';
-import { demoJobTranslations } from '../../lib/demo-job-copy';
-import { duneHarbourTranslations } from '../../lib/demo-dune-harbour-copy';
-import { isDemoFixtureCopy } from '../../lib/demo-proof-copy';
-import { Translated, useAppWords } from './app-words';
-import { AppContext } from './context';
+import { Translated } from './app-words';
+import { useDemoCopy } from './demo-copy';
 import { clientStatusLabel, staffStatusLabel, isOverdue, workOrderTitle, type WorkOrder } from '../../lib/ui/work-orders';
 import { Badge, LocalTime, StatusBadge } from '../ui';
 /**
@@ -15,11 +10,8 @@ import { Badge, LocalTime, StatusBadge } from '../ui';
  */
 export function WorkOrderCard({order:o, client, timezone, clientName, assigneeName, onOpen, warm}: {order:WorkOrder;client:boolean;timezone?:string;clientName:string;assigneeName:string;onOpen:()=>void;warm?:Record<string,()=>void>}) {
   const overdue=isOverdue(o,Date.now(),timezone);
-  // Sample job titles get their fixed translation in the first paint, not later from the page scan, so the row
-  // never changes height after it shows (layout shift on the Arabic Requests page).
-  const {language,words}=useAppWords(),demo=!!useContext(AppContext)?.workspace?.is_demo;
-  const sample=useMemo(()=>demo&&words&&language&&!isEnglish(language)?{...words,...demoJobTranslations(words),...duneHarbourTranslations(language)}:null,[demo,words,language]);
-  const shown=(text:string)=>sample&&isDemoFixtureCopy(text)?replaceTranslation(text,sample,true):text;
+  // Sample job titles get their fixed translation in the first paint, so the row never changes height after it shows.
+  const shown=useDemoCopy();
   const place=[clientName,o.site_name??'Site unavailable'].filter(Boolean).join(' · ');
   return <Translated><Link href={`/work-orders/${o.id}`} prefetch className="work-list-item" onClick={onOpen} {...warm}>
     <div className="work-row-head"><strong data-no-translate>{shown(workOrderTitle(o))}</strong>{overdue?<Badge tone="danger">Late</Badge>:<StatusBadge status={o.status}>{(client?clientStatusLabel(o):staffStatusLabel(o))}</StatusBadge>}</div>

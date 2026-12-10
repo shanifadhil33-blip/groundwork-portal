@@ -23,7 +23,7 @@ import { detectPersonalSetting, settingUndo, settingRestored, isSettingReceipt, 
 import { setMySetting } from './personalsettings';
 import { prepareClientVisit, visitSlotChoices, selectedVisitChoice } from './client-visits';
 import { reportEmergency } from './emergencies';
-import { noteTargets } from '../agent/note-target';
+import { jobChoiceLabels, noteTargets } from '../agent/note-target';
 import { fixedAnswer } from '../agent/fixed-answers';
 import { isDemoWorkspace, localizedJobTitle } from '../agent/demo-titles';
 import { fixJobTitles, jobsSeen } from '../agent/job-labels';
@@ -300,7 +300,13 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
     continue;
    }
    // A short question with tap answers, instead of guessing. The answer comes back as the next message.
-   if(call.name==='ask_choice'&&t){const q=parsed.data as {question:string;options:string[]};return {available:true,...localizedChoice({question:plainAssistantReply(q.question,role==='client'),options:q.options.map(o=>plainAssistantReply(o,role==='client'))},preferences.language)};}
+   if(call.name==='ask_choice'&&t){
+    const q=parsed.data as {question:string;options:string[]};
+    // A job choice reads number, title and site name from the job itself, never an id the model wrote there.
+    const demoTitles=!!preferences.language&&!preferences.language.startsWith('en')&&await isDemoWorkspace(user,ws);
+    const options=await jobChoiceLabels(user,ws,q.options,title=>localizedJobTitle(title,preferences.language,demoTitles),!!preferences.language?.startsWith('ar'));
+    return {available:true,...localizedChoice({question:plainAssistantReply(q.question,role==='client'),options:options.map(o=>plainAssistantReply(o,role==='client'))},preferences.language)};
+   }
    if(t.write){
     const args=parsed.data;
     if(role==='client'&&['reschedule_visit','cancel_visit'].includes(call.name))return prepareClientVisit(user,ws,call.name as 'reschedule_visit'|'cancel_visit',args);

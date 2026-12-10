@@ -14,27 +14,27 @@ Recovered 269 translations from static repository tables, local Git history, and
 
 | Language | Sources | Saved refills | Usable | Missing | Pending | Wrong script | Unchanged English | Invalid |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ar-AE | 3162 | 6 | 2160 | 0 | 1001 | 1 | 0 | 0 |
-| ne | 3162 | 7 | 1609 | 0 | 1552 | 1 | 0 | 0 |
-| hi | 3162 | 5 | 1624 | 0 | 1537 | 1 | 0 | 0 |
-| ur | 3162 | 7 | 1609 | 0 | 1552 | 1 | 0 | 0 |
-| bn | 3162 | 6 | 1625 | 0 | 1536 | 1 | 0 | 0 |
-| ml | 3162 | 19 | 1593 | 0 | 1568 | 1 | 0 | 0 |
-| ta | 3162 | 6 | 1624 | 0 | 1536 | 2 | 0 | 0 |
-| ps | 3162 | 6 | 1607 | 0 | 1554 | 1 | 0 | 0 |
-| fa-AF | 3162 | 15 | 1593 | 0 | 1568 | 1 | 0 | 0 |
-| fa-IR | 3162 | 3 | 1605 | 0 | 1556 | 1 | 0 | 0 |
-| fil | 3162 | 8 | 1592 | 0 | 1568 | 2 | 0 | 0 |
-| zh-CN | 3162 | 19 | 1579 | 0 | 1582 | 1 | 0 | 0 |
-| sw-KE | 3162 | 18 | 1578 | 0 | 1583 | 1 | 0 | 0 |
-| am | 3162 | 18 | 1578 | 0 | 1583 | 1 | 0 | 0 |
-| ti | 3162 | 18 | 1595 | 0 | 1565 | 2 | 0 | 0 |
-| so | 3162 | 18 | 1593 | 0 | 1567 | 1 | 1 | 0 |
-| yo | 3162 | 18 | 1576 | 0 | 1585 | 1 | 0 | 0 |
-| ha | 3162 | 18 | 1594 | 0 | 1567 | 1 | 0 | 0 |
-| ig | 3162 | 18 | 1589 | 0 | 1572 | 1 | 0 | 0 |
-| lg | 3162 | 18 | 1576 | 0 | 1583 | 3 | 0 | 0 |
-| tw | 3162 | 18 | 1587 | 0 | 1574 | 1 | 0 | 0 |
+| ar-AE | 3164 | 6 | 2162 | 0 | 1001 | 1 | 0 | 0 |
+| ne | 3164 | 7 | 1609 | 0 | 1554 | 1 | 0 | 0 |
+| hi | 3164 | 5 | 1624 | 0 | 1539 | 1 | 0 | 0 |
+| ur | 3164 | 7 | 1609 | 0 | 1554 | 1 | 0 | 0 |
+| bn | 3164 | 6 | 1625 | 0 | 1538 | 1 | 0 | 0 |
+| ml | 3164 | 19 | 1593 | 0 | 1570 | 1 | 0 | 0 |
+| ta | 3164 | 6 | 1624 | 0 | 1538 | 2 | 0 | 0 |
+| ps | 3164 | 6 | 1607 | 0 | 1556 | 1 | 0 | 0 |
+| fa-AF | 3164 | 15 | 1593 | 0 | 1570 | 1 | 0 | 0 |
+| fa-IR | 3164 | 3 | 1605 | 0 | 1558 | 1 | 0 | 0 |
+| fil | 3164 | 8 | 1592 | 0 | 1570 | 2 | 0 | 0 |
+| zh-CN | 3164 | 19 | 1579 | 0 | 1584 | 1 | 0 | 0 |
+| sw-KE | 3164 | 18 | 1578 | 0 | 1585 | 1 | 0 | 0 |
+| am | 3164 | 18 | 1578 | 0 | 1585 | 1 | 0 | 0 |
+| ti | 3164 | 18 | 1595 | 0 | 1567 | 2 | 0 | 0 |
+| so | 3164 | 18 | 1593 | 0 | 1569 | 1 | 1 | 0 |
+| yo | 3164 | 18 | 1576 | 0 | 1587 | 1 | 0 | 0 |
+| ha | 3164 | 18 | 1594 | 0 | 1569 | 1 | 0 | 0 |
+| ig | 3164 | 18 | 1589 | 0 | 1574 | 1 | 0 | 0 |
+| lg | 3164 | 18 | 1576 | 0 | 1585 | 3 | 0 | 0 |
+| tw | 3164 | 18 | 1587 | 0 | 1576 | 1 | 0 | 0 |
 
 ## Existing values needing review
 
@@ -567,6 +567,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Its {value1} will be deleted too." — All
 - "Its {value1}{value2} will be deleted too." — All
 - "I’ve saved my key" — All
+- "Job #{number} is already set to {priority} priority. Nothing was changed." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Job #{order_number}" — All
 - "Job #{order_number} {value2}" — All
 - "Job completed" — All
@@ -753,6 +754,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Not ready" — All
 - "Not set" — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Not set yet" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Not yet" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Note" — All
 - "Nothing changes until you approve." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Nothing changes until you say yes." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw

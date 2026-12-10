@@ -138,6 +138,24 @@ export function doneReport(question: string) {
   return { what: q.replace(new RegExp(DONE.source, 'gu'), ' ').replace(/\b(?:i|i've|i have|it|is|was|now|all|and)\b/g, ' ') };
 }
 
+// Dec 10: "Change job 37 priority to low" got a job summary, and "Set job #37 to high priority" could show an earlier
+// card's value. A typed priority change on a numbered job is read here, so the card always shows what was typed.
+const PRIORITY_LEVELS: [RegExp, string, string][] = [
+  [/\burgent\b|(?:^|\s)عاجل(?:ة)?(?=\s|$)/u, 'urgent', 'Urgent'], [/\bhigh\b|(?:^|\s)(?:عالي|مرتفع)(?:ة)?(?=\s|$)/u, 'high', 'High'],
+  [/\b(?:normal|medium)\b|(?:^|\s)(?:عادي|متوسط)(?:ة)?(?=\s|$)/u, 'normal', 'Normal'], [/\blow\b|(?:^|\s)منخفض(?:ة)?(?=\s|$)/u, 'low', 'Low'],
+];
+const PRIORITY_ASK = /^(?:please |can you |could you |kindly )?(?:change|set|make|mark|update|raise|lower|bump|put|switch|turn)\b|^(?:من فضلك\s+)?(?:غيّر|غير|اجعل|ضع|حدد|حدّد|عدّل|عدل|ارفع|اخفض|خفّض|خفض)\s/u;
+const PRIORITY_JOB = /\b(?:wo|job|work order)\s*#?\s*(\d+)\b|#\s*(\d+)\b|(?:^|\s)(?:ال)?مهمة\s*(?:رقم\s*)?#?\s*(\d+)/u;
+/** "Change job 37 priority to low", "Make job #37 urgent", "اجعل المهمة 37 عاجلة": the job number and the one priority named. */
+export function priorityRequest(question: string): { number: number; priority: string; label: string } | null {
+  const q = clean(question);
+  if (!PRIORITY_ASK.test(q) || /\b(?:not|no longer|don't|do not|and|also|then)\b|\sو\S|ليس|ليست/u.test(q)) return null;
+  const job = q.match(PRIORITY_JOB);
+  const named = PRIORITY_LEVELS.filter(([re]) => re.test(q));
+  if (!job || named.length !== 1) return null;
+  return { number: Number(job[1] ?? job[2] ?? job[3]), priority: named[0][1], label: named[0][2] };
+}
+
 /** A fixed answer, or null to let the Agent continue. rewrite: a plain command for the explicit assignment path. */
 export async function fixedAnswer(c: AgentContext, messages: { role: string; content: string }[], who: { role: string; office: boolean; language?: string | null; timezone: string }): Promise<(Reply & { rewrite?: undefined }) | { rewrite: string } | { call: { name: string; args: Record<string, unknown> } } | null> {
   const question = messages.filter(m => m.role === 'user').at(-1)?.content ?? '';
@@ -149,6 +167,16 @@ export async function fixedAnswer(c: AgentContext, messages: { role: string; con
 
   const free = team ? freeQuestion(question) : null;
   if (free) return freeAnswer(c, free, lang, t);
+
+  // A typed priority change: the card shows exactly the priority typed, or a plain line when it is already that.
+  const priority = team ? priorityRequest(question) : null;
+  if (priority) {
+    const id = await inWorkspace(c.user, c.ws, async x => (await x.db.query('SELECT id FROM work_orders WHERE workspace_id=$1 AND order_number=$2', [c.ws, priority.number])).rows[0]?.id as string | undefined);
+    const job = id ? await read(c, 'get_work_order', { id }) : null;
+    if (!job) return { reply: t('No matching job was found.'), localized: true };
+    if (job.priority === priority.priority) return { reply: t('Job #{number} is already set to {priority} priority. Nothing was changed.').replace('{number}', String(job.order_number)).replace('{priority}', t(priority.label)), localized: true };
+    return { call: { name: 'set_priority', args: { id: job.id, priority: priority.priority, updated_at: new Date(job.updated_at).toISOString() } } };
+  }
 
   // A choice tapped after "Which job do you mean?": the earlier move request, now with a job number.
   const chosen = clean(question).match(CHOSEN);

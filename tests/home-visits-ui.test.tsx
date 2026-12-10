@@ -11,7 +11,7 @@ import { post, request } from '../lib/ui/api';
 import { notificationMessage } from '../lib/ui/notifications';
 const state=vi.hoisted(()=>({previous:null as {user_id:string;name:string}|null}));
 vi.mock('next/navigation',()=>({useRouter:()=>({push:vi.fn(),replace:vi.fn()})}));
-vi.mock('../components/app/context',()=>({useApp:()=>({member:{role:'client',client_kind:'household',workspace_id:'demo',client_id:'client'},me:{user:{id:'faisal',name:'Faisal'}},workspace:{timezone:'Asia/Dubai'}})}));
+vi.mock('../components/app/context',async()=>({AppContext:(await import('react')).createContext(null),useApp:()=>({member:{role:'client',client_kind:'household',workspace_id:'demo',client_id:'client'},me:{user:{id:'faisal',name:'Faisal'}},workspace:{timezone:'Asia/Dubai'}})}));
 vi.mock('../components/app/resource',()=>({useResource:(url:string|null)=>({loading:false,error:null,data:url?.endsWith('/previous-technician')?state.previous:url?.endsWith('/request-sites')?[]:undefined,reload:vi.fn()})}));
 vi.mock('../lib/ui/api',async original=>({...await original<typeof import('../lib/ui/api')>(),post:vi.fn(),request:vi.fn()}));
 vi.mock('../components/ui',()=>({Button:({children,onClick,disabled}:any)=><button disabled={disabled} onClick={onClick}>{children}</button>,Card:({children}:any)=><div>{children}</div>,Badge:({children}:any)=><span>{children}</span>,StatusBadge:({children}:any)=><span>{children}</span>,DatePicker:()=>null,Dropdown:()=>null,Skeleton:()=>null,PageSkeleton:()=>null,EmptyState:()=>null,ErrorState:()=>null,useToast:()=>vi.fn()}));
