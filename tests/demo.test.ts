@@ -31,7 +31,7 @@ it('start creates the shared fixture in one sandbox and an Auth.js database cook
  const r=await sandbox('pranav'),ws=r.body.workspace_id,user=await identity(r.cookie);
  expect(r.cookie).toContain(sessionCookie.name+'=');expect(r.cookie).toContain('HttpOnly');expect(r.cookie).toContain('SameSite=Lax');expect(r.cookie).toContain('Path=/');
  const token=r.cookie.split(';')[0].split('=')[1];const lookup=await authAdapter.getSessionAndUser!(token);expect(lookup?.user.name).toBe('Pranav');expect(lookup?.user.id).toBe(user);expect(new Date(lookup!.session.expires).getTime()).toBeLessThanOrEqual(new Date(r.body.expires_at).getTime());
- for(const [table,n] of [['clients',3],['sites',7],['work_orders',68],['comments',37],['members',11],['supplier_orders',4],['cobalt_orders',4],['import_rows',1]] as const)expect(await count(table,ws)).toBe(n);
+ for(const [table,n] of [['clients',4],['sites',7],['work_orders',68],['comments',37],['members',11],['supplier_orders',4],['cobalt_orders',4],['import_rows',1]] as const)expect(await count(table,ws)).toBe(n);
  expect(await count('notifications',ws)).toBeGreaterThanOrEqual(3);
  expect(await withSystem(async db=>(await db.query('SELECT count(*)::int AS n FROM accounts a JOIN users u ON u.id=a."userId" WHERE u.demo_workspace_id=$1',[ws])).rows[0].n)).toBe(0);
  expect((await call(workspaces.GET,undefined,r.cookie)).body).toHaveLength(1);
@@ -60,9 +60,9 @@ it('reset requires confirm, replaces fixture mutations, keeps persona and extend
 it('Pranav isolation evidence uses real app role and Northgate exists; staff see all clients but zero cross-workspace rows',async()=>{
  const a=await sandbox('pranav');const result=await call(isolation.GET,undefined,a.cookie);expect(result.status).toBe(200);expect(result.body.database_role).toEqual(expect.any(String));expect(result.body.database_role).not.toBe('postgres');expect(result.body).toMatchObject({role:'client',client:'Harbor & Pine Coworking',row_count:0,cross_workspace:{row_count:0}});
  expect(result.body.query).toContain('$2');expect(result.body.params).toHaveLength(2);
- expect(await withSystem(async db=>(await db.query(result.body.query,result.body.params)).rowCount)).toBe(26);
+ expect(await withSystem(async db=>(await db.query(result.body.query,result.body.params)).rowCount)).toBe(21);
  expect(await withUser(await identity(a.cookie),async db=>(await db.query('SELECT current_user AS role')).rows[0].role)).toBe(process.env.APP_DB_ROLE??'portal_app');
- const staff=await call(switchRoute.POST,{persona:'sam'},a.cookie);const check=await call(isolation.GET,undefined,staff.cookie);expect(check.body.row_count).toBe(26);expect(check.body.explanation).toContain('all clients');expect(check.body.cross_workspace.row_count).toBe(0);
+ const staff=await call(switchRoute.POST,{persona:'sam'},a.cookie);const check=await call(isolation.GET,undefined,staff.cookie);expect(check.body.row_count).toBe(21);expect(check.body.explanation).toContain('all clients');expect(check.body.cross_workspace.row_count).toBe(0);
 });
 it('demo fixture dropped supplier delivery can be detected and repaired idempotently',async()=>{
  const a=await sandbox();const result=await repair(await identity(a.cookie),a.body.workspace_id,{});expect(result.repaired).toBe(1);expect((await repair(await identity(a.cookie),a.body.workspace_id,{})).repaired).toBe(0);

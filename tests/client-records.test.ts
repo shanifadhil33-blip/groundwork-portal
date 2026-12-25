@@ -61,13 +61,13 @@ describe('client records', () => {
   expect(bad.body.error.fields.billing_region[0]).toBe('Choose an emirate from the list.');
   // Tax numbers are not part of a client record any more.
   expect((await call(clientsRoute.POST,'POST',{name:'With tax',tax_id:'100234567890003'})).status).toBe(422);
-  expect(bad.body.error.fields.phone[0]).toContain('+971 50 123 4567');
+  expect(bad.body.error.fields.phone[0]).toContain('+971 50 000 0000');
   expect((await call(clientsRoute.POST,'POST',{name:'Unknown field',website:'x'})).status).toBe(422);
  });
  it('staff read client details but cannot change them; client users cannot list clients; other workspaces stay hidden', async () => {
   user=ids.sam;
   const list=await call(clientsRoute.GET);expect(list.status).toBe(200);
-  expect(list.body.find((c:any)=>c.id===ids.harbor)).toMatchObject({contact_name:'Pranav Menon',phone:'+971505550142',billing_region:'Dubai'});
+  expect(list.body.find((c:any)=>c.id===ids.harbor)).toMatchObject({contact_name:'Pranav Menon',phone:'+971500000142',billing_region:'Dubai'});
   expect((await call(clientsRoute.POST,'POST',full)).status).toBe(403);
   expect((await call(clientRoute.PATCH,'PATCH',{phone:'+971505550000'},{id:ids.harbor})).status).toBe(403);
   user=ids.pranav;expect((await call(clientsRoute.GET)).status).toBe(403);

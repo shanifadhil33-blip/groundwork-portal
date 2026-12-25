@@ -14,14 +14,33 @@ import { demoJobTranslations } from '../../lib/demo-job-copy';
 import { duneHarbourTranslations } from '../../lib/demo-dune-harbour-copy';
 import { isDemoFixtureCopy } from '../../lib/demo-proof-copy';
 
-/** React writes this on a host node only after that node has hydrated. The page scanner must wait for it. */
-export function translationHostReady(node: Node): boolean {
-  const el = node instanceof Element ? node : node.parentElement;
-  if (!el) return false;
-  for (const key of Object.keys(el)) {
-    if (key.startsWith('__reactFiber') || key.startsWith('__reactInternalInstance') || key.startsWith('__reactContainer')) return true;
+type FiberLike = { alternate: FiberLike | null; return: FiberLike | null; flags: number; tag: number };
+/** React's own mounted check: a fiber from a hydration pass that has not committed yet
+ *  (or was thrown away) still carries the Placement or Hydrating flag on itself or a new parent. */
+function fiberMounted(fiber: FiberLike | null | undefined): boolean {
+  if (!fiber || typeof fiber !== 'object') return false;
+  let node: FiberLike = fiber, next: FiberLike | null = fiber;
+  while (next && !next.alternate) {
+    node = next;
+    if (node.flags & 4098) return false;
+    next = node.return;
   }
-  return false;
+  while (node.return) node = node.return;
+  return node.tag === 3;
+}
+/** React writes a fiber on a host node while it hydrates it, but the text is only safe to
+ *  change once that hydration has committed. The page scanner must wait for both. */
+export function translationHostState(node: Node): 'ready' | 'hydrating' | 'none' {
+  const el = node instanceof Element ? node : node.parentElement;
+  if (!el) return 'none';
+  for (const key of Object.keys(el)) {
+    if (key.startsWith('__reactContainer') || key.startsWith('__reactInternalInstance')) return 'ready';
+    if (key.startsWith('__reactFiber')) return fiberMounted((el as unknown as Record<string, FiberLike>)[key]) ? 'ready' : 'hydrating';
+  }
+  return 'none';
+}
+export function translationHostReady(node: Node): boolean {
+  return translationHostState(node) === 'ready';
 }
 export function changeAppLanguage(lang: string) {
   if (!LANGUAGES.some(l => l.code === lang)) return;
@@ -75,7 +94,7 @@ export function Translator() {
     const aiQueue = new Set<string>();
     // Sentences the translation service could not give us. They show in English, never as a lasting "…".
     const gaveUp = new Set<string>();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined, hydrationTimer: ReturnType<typeof setTimeout> | undefined, hydrationTries = 0;
     const options: MutationObserverInit = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...TRANSLATION_ATTRIBUTES, 'data-no-translate', 'contenteditable'] };
     const observer = new MutationObserver(() => schedule());
     const skipped = (node: Text | Element, attribute = false, source?: string) => {
@@ -112,12 +131,13 @@ export function Translator() {
       for (const [node] of textSlots) if (!node.isConnected) textSlots.delete(node);
       for (const [node] of attributeSlots) if (!node.isConnected) attributeSlots.delete(node);
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-      let node: Node | null;
+      let node: Node | null, hydrating = false;
+      const ready = (target: Node) => { const state = translationHostState(target); if (state === 'hydrating') hydrating = true; return state === 'ready'; };
       while ((node = walker.nextNode())) {
         if (node instanceof Text) {
           // A suspended page is still server HTML. Rewriting it before hydration
           // makes the client render disagree with the DOM (React error 418).
-          if (!translationHostReady(node)) continue;
+          if (!ready(node)) continue;
           let slot = textSlots.get(node);
           if (!slot && !skipped(node)) {
             slot = { node, source: node.data, applied: node.data };
@@ -125,7 +145,7 @@ export function Translator() {
           }
           if (slot) update(slot);
         } else if (node instanceof Element) {
-          if (!translationHostReady(node)) continue;
+          if (!ready(node)) continue;
           for (const attribute of TRANSLATION_ATTRIBUTES) {
             const value = node.getAttribute(attribute);
             const slots = attributeSlots.get(node) ?? new Map<string, Slot>();
@@ -140,6 +160,9 @@ export function Translator() {
         }
       }
       observer.observe(document.body, options);
+      // Hydration commits without touching the DOM, so no mutation tells us it finished. Look again soon.
+      clearTimeout(hydrationTimer);
+      if (hydrating && hydrationTries < 60) { hydrationTries++; hydrationTimer = setTimeout(() => { if (!stopped) scan(); }, 150); }
       // Once the dictionary is loaded, unresolved slots already contain ellipses.
       // Keep translated jobs visible while other cards request missing words.
       if (pending.size >= 3 && !initialWords.words) { quiet(true); clearTimeout(quietTimer); quietTimer = setTimeout(() => quiet(false), 3000); }
@@ -206,7 +229,7 @@ export function Translator() {
     const later = [0, 50, 250, 1000].map(ms => setTimeout(() => { if (!stopped) scan(); }, ms));
     return () => {
       setNotificationLanguage('', null);
-      stopped = true; abort.abort(); observer.disconnect(); clearTimeout(timer); clearTimeout(quietTimer); later.forEach(clearTimeout); quiet(false);
+      stopped = true; abort.abort(); observer.disconnect(); clearTimeout(timer); clearTimeout(hydrationTimer); clearTimeout(quietTimer); later.forEach(clearTimeout); quiet(false);
       for (const slot of [...textSlots.values(), ...[...attributeSlots.values()].flatMap(slots => [...slots.values()])]) {
         if (slot.node.isConnected && read(slot) === slot.applied) write(slot, slot.source);
       }

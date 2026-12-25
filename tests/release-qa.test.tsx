@@ -10,7 +10,13 @@ it('leaves server HTML alone until React has hydrated that host', () => {
   const text = heading.firstChild!;
   expect(translationHostReady(text)).toBe(false);
   expect(translationHostReady(heading)).toBe(false);
-  Object.defineProperty(heading, '__reactFiber$test', { value: {}, enumerable: true });
+  const root = { tag: 3, flags: 0, alternate: null, return: null };
+  // A hydration pass that has not committed: the new boundary still carries Hydrating (4096).
+  const boundary = { tag: 7, flags: 4096, alternate: null, return: root };
+  const fiber = { tag: 5, flags: 0, alternate: null, return: boundary };
+  Object.defineProperty(heading, '__reactFiber$test', { value: fiber, enumerable: true });
+  expect(translationHostReady(text)).toBe(false);
+  boundary.flags = 0;
   expect(translationHostReady(text)).toBe(true);
   heading.remove();
 });

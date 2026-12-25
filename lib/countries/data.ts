@@ -17,7 +17,7 @@ export const COUNTRIES: Record<string, CountryData> = {
   AE: {
     name: 'United Arab Emirates', dial: '971', currency: 'AED', aliases: ['UAE', 'Emirates', 'Dubai', 'Abu Dhabi'],
     region: { label: 'Emirate', options: ['Abu Dhabi', 'Dubai', 'Sharjah', 'Ajman', 'Umm Al Quwain', 'Ras Al Khaimah', 'Fujairah'] },
-    phone: { national: '5[024568]\\d{7}|[234679]\\d{7}|800\\d{2,7}|600\\d{6}', trunk: '0', example: '+971 50 123 4567', groups: { 9: [2, 3, 4], 8: [1, 3, 4] } },
+    phone: { national: '5[024568]\\d{7}|[234679]\\d{7}|800\\d{2,7}|600\\d{6}', trunk: '0', example: '+971 50 000 0000', groups: { 9: [2, 3, 4], 8: [1, 3, 4] } },
   },
   SA: {
     name: 'Saudi Arabia', dial: '966', currency: 'SAR', aliases: ['KSA', 'Saudi', 'Riyadh', 'Jeddah'],

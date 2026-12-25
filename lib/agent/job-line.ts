@@ -19,3 +19,17 @@ export const distinct = (lines: string[]) => [...new Set(lines.map(oneLine).filt
 
 /** The link under a short late jobs answer that opens Jobs filtered to late ones. */
 export const seeAllLate = (t: (key: string) => string) => `[${t('See all late jobs')}](/work-orders?overdue=true)`;
+
+/** The office's day, as Home counts it: every visit booked for today and every late job in the company.
+ * Technicians get null and keep their own day. */
+export async function officeDay(user: string, ws: string) {
+  const { inWorkspace } = await import('../services/shared');
+  const { listWorkOrders } = await import('../services/work-orders');
+  const role = await inWorkspace(user, ws, async c => c.role);
+  if (!['admin', 'staff'].includes(role)) return null;
+  const [today, late] = await Promise.all([
+    listWorkOrders(user, ws, new URLSearchParams({ today: 'true', sort: 'scheduled_for', dir: 'asc', pageSize: '6' })),
+    listWorkOrders(user, ws, new URLSearchParams({ overdue: 'true', sort: 'due_on', dir: 'asc', pageSize: '3' })),
+  ]);
+  return { today, late };
+}

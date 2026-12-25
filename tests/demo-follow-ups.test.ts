@@ -44,8 +44,12 @@ it('D3 seeds linked reports, a waiting return, an own missed visit and an unsign
   expect(suggestions.find(d => d.report_follow_up_of === s.source.id)).toMatchObject({ status: 'approved', work_order_id: s.follow.id, decided_by: u.sam });
   expect(s.follow).toMatchObject({ follow_up_of: s.source.id, client_id: s.source.client_id, site_id: s.source.site_id, status: 'waiting_on_parts', report_part: 'Seal', assignee_id: u.ravi, scheduled_for: null, part_arrived_at: null, report_outcome: null });
   expect(s.home).toMatchObject({ created_by: u.faisal, source: 'client', assignee_id: u.ravi, status: 'scheduled' });
-  expect(await jobNextStep(u.faisal, s.ws, s.home.id)).toMatchObject({ can_book: true, visits: [{ photo_id: null, rebooked_at: null, visited_at: new Date(s.home.scheduled_for) }] });
-  expect(s.fixed).toMatchObject({ status: 'done', report_outcome: 'fixed', report_part: 'Seal', report_work: 'Replaced the seal and tested the tap.', signed_off_at: null });
+  // The missed visit stays in the past; the booked visit is today or later, and Faisal can still pick another time.
+  const homeStep = await jobNextStep(u.faisal, s.ws, s.home.id);
+  expect(homeStep).toMatchObject({ can_book: true, visits: [{ photo_id: null, rebooked_at: null }] });
+  expect(new Date(homeStep.visits[0].visited_at).getTime()).toBeLessThan(Date.now());
+  expect(new Date(s.home.scheduled_for).getTime()).toBeGreaterThan(Date.now() - 86400000);
+  expect(s.fixed).toMatchObject({ status: 'done', report_outcome: 'fixed', report_part: 'Seal', report_work: 'Fitted a new seal in the kitchen tap and tested it.', signed_off_at: null });
   expect(await rows('SELECT 1 FROM draft_invoices WHERE workspace_id=$1', [s.ws])).toEqual([]);
   expect(await real()).toBe(before);
   for (const table of ['job_visits', 'draft_invoices']) expect(await rows(`SELECT 1 FROM ${table} WHERE workspace_id=$1`, [ids.ridgeline])).toEqual([]);
@@ -102,7 +106,7 @@ it('D3 sign off creates the exact SAMPLE draft once, hides amounts and leaves Ke
   await signOffJob(u.pranav, s.ws, s.fixed.id, { stars: 5 });
   await expect(signOffJob(u.pranav, s.ws, s.fixed.id, { stars: 5 })).rejects.toThrow();
   expect(await getJobClose(u.imran, s.ws, s.fixed.id)).toMatchObject({ signed_off: true, draft: { status: 'waiting', cost: '190.00', can_keep: true,
-    lines: [{ label: 'Work reported', detail: 'Replaced the seal and tested the tap.', amount: '150.00' }, { label: 'Part reported', detail: 'Seal', amount: '40.00' }] } });
+    lines: [{ label: 'Work reported', detail: 'Fitted a new seal in the kitchen tap and tested it.', amount: '150.00' }, { label: 'Part reported', detail: 'Seal', amount: '40.00' }] } });
   for (const user of [u.pranav, u.kevin, u.ravi, u.nabil, u.sam]) {
     expect(await getJobClose(user, s.ws, s.fixed.id)).toMatchObject({ draft: null, card: { cost: null, shown_amount: null } });
     await expect(withUser(user, db => db.query('SELECT 1 FROM draft_invoices WHERE workspace_id=$1', [s.ws]))).rejects.toMatchObject({ code: '42501' });

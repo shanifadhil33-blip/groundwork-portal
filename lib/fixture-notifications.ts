@@ -14,10 +14,11 @@ export async function populateNotificationFixture(db: PoolClient, ids: typeof fi
   for (const [index, example] of examples.entries()) {
     const kind = index === 0 ? 'demo_late' : 'demo_stalled';
     // Insert dated examples: the ordinary update trigger deliberately prevents backdating.
+    // Both are work in progress whose visit already happened (and was confirmed); one is a day late, one went quiet.
     const job = (await db.query(`INSERT INTO work_orders(workspace_id,client_id,site_id,title,trade,status,assignee_id,
-      created_by,order_number,created_at,updated_at,scheduled_for,due_on)
-      SELECT $1,$2,$3,$4,$5,'scheduled',$6,$7,coalesce(max(order_number),0)+1,
-        now()-interval '5 days',CASE WHEN $8::int=-1 THEN now()-interval '1 day' ELSE now()-interval '3 days 1 hour' END,now()-interval '4 days',
+      created_by,order_number,created_at,updated_at,scheduled_for,visit_confirmed_for,visit_confirmed_by,due_on)
+      SELECT $1,$2,$3,$4,$5,'in_progress',$6,$7,coalesce(max(order_number),0)+1,
+        now()-interval '5 days',CASE WHEN $8::int=-1 THEN now()-interval '1 day' ELSE now()-interval '3 days 1 hour' END,now()-interval '4 days',now()-interval '4 days',$7,
         (now() AT TIME ZONE (SELECT timezone FROM workspaces WHERE id=$1))::date + $8::int
       FROM work_orders WHERE workspace_id=$1 RETURNING id,title,assignee_id`,
     [ids.ridgeline,example.client_id,example.site_id,example.title,example.trade,ids.ravi,ids.sam,index===0?-1:1])).rows[0];
