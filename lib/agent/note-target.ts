@@ -17,3 +17,18 @@ export async function noteTargets(user:string,ws:string,messages:string[],shownT
   return {jobs,matches};
  });
 }
+
+/** "Which job do you mean?" choices the model wrote are rebuilt from the job itself: number, title and site name
+ * (Dec 10: a choice showed "the linked record" where the model had put a site id). Only jobs this person may see. */
+export async function jobChoiceLabels(user:string,ws:string,options:string[],shownTitle:(title:string)=>string=t=>t,ar=false) {
+ const number=(o:string)=>o.match(/^\s*(?:\*\*)?(?:WO|Job|work order|مهمة)\s*[-#]?\s*#?\s*(\d+)\b/iu)?.[1];
+ const wanted=[...new Set(options.map(number).filter((n):n is string=>!!n).map(Number))];
+ if(!wanted.length)return options;
+ const jobs=await inWorkspace(user,ws,async c=>(await c.db.query(`SELECT w.order_number,w.title,s.name AS site_name
+  FROM work_orders w JOIN sites s ON s.id=w.site_id
+  WHERE w.workspace_id=$1 AND w.order_number=ANY($4::int[]) AND ($2::text<>'technician' OR w.assignee_id=$3)`,[ws,c.role,user,wanted])).rows as {order_number:number;title:string;site_name:string|null}[]);
+ return options.map(o=>{
+  const j=jobs.find(x=>String(x.order_number)===number(o));
+  return j?`${ar?'مهمة':'Job'} #${j.order_number} ${shownTitle(j.title)}${j.site_name?`${ar?'، ':', '}${j.site_name}`:''}`:o;
+ });
+}

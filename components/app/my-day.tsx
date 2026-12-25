@@ -3,6 +3,7 @@ import { BidiNames } from './bidi-names';
 import { Comma } from './punctuation';
 import { isRtl } from '../../lib/languages';
 import { useNameJoin } from './use-name-join';
+import { placeParts } from '../../lib/ui/name-joins';
 import { JobChecklistCard } from './job-checklists';
 import { enqueue } from '../../lib/ui/outbox';
 import { useLocalDraft } from '../../lib/ui/drafts';
@@ -79,7 +80,7 @@ export function DoneDialog({ j, base, onClose, onSaved }: { j: Job; base: string
     finally { setBusy(false); }
   }
   const pick = OUTCOMES.find(o => o.v === outcome);
-  return <Dialog open onClose={onClose} busy={busy} title="Job report" footer={<><Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!outcome} onClick={() => void save()}><CheckCircle2 size={18} aria-hidden="true" />{outcome === 'fixed' || outcome === 'temporary' ? 'Job done' : 'Save report'}</Button></>}>
+  return <Dialog open onClose={onClose} busy={busy} title="Job report" footer={<><Button variant="secondary" disabled={busy} onClick={onClose}>Cancel</Button><Button busy={busy} disabled={!outcome} aria-describedby={outcome ? undefined : 'report-missing'} onClick={() => void save()}><CheckCircle2 size={18} aria-hidden="true" />{outcome === 'fixed' || outcome === 'temporary' ? 'Job done' : 'Save report'}</Button>{!outcome && <p id="report-missing" className="small muted dialog-footer-note">Pick how it ended to save.</p>}</>}>
     <div className="stack compact job-report"><strong data-no-translate>{j.title}</strong>{j.tenant_unit&&<span className="small muted"><span>Flat or unit</span>: <span data-no-translate>{j.tenant_unit}</span></span>}
       <JobChecklistCard base={base} id={j.id}/><div className="voice-report stack compact"><span className="field-label">Say what you found and did, in your language</span><AssistantComposer ws={member?.workspace_id??''} language={lang} input={words} setInput={setWords} inputRef={wordsRef} busy={filling} blocked={false} active submit={()=>void fill()} inputLabel="Your words" placeholder="Speak or type"/><Button variant="secondary" busy={filling} disabled={!words.trim()} onClick={()=>void fill()}>Fill report</Button>{question&&<p className="voice-question" role="status">{question}</p>}</div>
       <label className="field"><span>What was the problem?</span><textarea rows={2} value={problem} onChange={e => setProblem(e.target.value)} placeholder="For example: the AC was leaking water" /></label>
@@ -112,7 +113,7 @@ function useJobStep(original: Job, base: string, onDone: () => void) {
 function NextJobCard({ j: original, base, onDone, onFinished, when }: { j: Job; base: string; onDone: () => void; onFinished: (o: Outcome, r: JobRecord, extra?: DoneExtra) => void; when: ReactNode }) {
   const { j, step, busy, confirm, setConfirm, go } = useJobStep(original, base, onDone);
   const joinNames = useNameJoin();
-  const place = joinNames([j.building, j.site_name, j.area]);
+  const place = joinNames(placeParts(j.building, j.site_name, j.area));
   const tel = j.contact_phone ? `tel:${j.contact_phone.replace(/[^+0-9]/g, '')}` : null;
   return <Card className="next-job-card" aria-labelledby="next-job-title">
     <p className="next-job-when"><span>Next job</span>, {when}</p>

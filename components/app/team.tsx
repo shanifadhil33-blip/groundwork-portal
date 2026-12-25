@@ -23,11 +23,12 @@ function SkillsButton({ p, base, areas, onDone }: { p: TeamPerson; base: string;
   const [open, setOpen] = useState(false), [trades, setTrades] = useState<string[]>(p.trades), [mine, setMine] = useState<string[]>(p.areas), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const flip = (list: string[], v: string) => list.includes(v) ? list.filter(x => x !== v) : [...list, v];
   async function save() { setBusy(true); setError(''); try { await request(`${base}/members/${p.user_id}/skills`, { method: 'PUT', body: JSON.stringify({ trades, areas: mine }) }); setOpen(false); onDone(); } catch { setError('We could not save. Try again.'); } finally { setBusy(false); } }
-  const pick = (all: string[], on: string[], set: (v: string[]) => void, label: (v: string) => string) => <div className="skill-chips">{all.map(v => <button key={v} type="button" className={`chip ${on.includes(v) ? 'chip-on' : ''}`} aria-pressed={on.includes(v)} disabled={busy} onClick={() => set(flip(on, v))}>{label(v)}</button>)}</div>;
+  // Area names are place names: they stay as written, like site names.
+  const pick = (all: string[], on: string[], set: (v: string[]) => void, label: (v: string) => string, asWritten = false) => <div className="skill-chips">{all.map(v => <button key={v} type="button" className={`chip ${on.includes(v) ? 'chip-on' : ''}`} aria-pressed={on.includes(v)} disabled={busy} onClick={() => set(flip(on, v))}>{asWritten ? <bdi data-no-translate>{label(v)}</bdi> : label(v)}</button>)}</div>;
   return <><Button variant="secondary" onClick={() => { setTrades(p.trades); setMine(p.areas); setOpen(true); }}>Trade and area</Button>
     <Dialog open={open} onClose={() => setOpen(false)} busy={busy} title={`What ${p.name ?? 'they'} can do`} footer={<><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button busy={busy} onClick={save}>Save</Button></>}>
       <div className="stack"><span className="field-label">Type of work</span>{pick([...TRADES], trades, setTrades, v => tradeLabels[v as Trade])}
-        <span className="field-label">Area</span>{areas.length ? pick(areas, mine, setMine, v => v) : <p className="small muted">Add an area to your sites first.</p>}
+        <span className="field-label">Area</span>{areas.length ? pick(areas, mine, setMine, v => v, true) : <p className="small muted">Add an area to your sites first.</p>}
         {error && <p className="inline-error" role="alert">{error}</p>}</div></Dialog></>;
 }
 
@@ -68,7 +69,7 @@ function PersonCard({ p, base, canLink, canEdit, canRoles, areas, onDone, self }
     {/* One line of numbers, each with its word, each opening that person's jobs. */}
     {worker && <p className="person-summary small">{nums.map((n, i) => <span key={n.label}>{i > 0 && ' · '}<Link href={n.href} className={n.tone === 'danger' ? 'danger-text' : undefined}>{`${n.value} ${n.label.toLowerCase()}`}</Link></span>)}</p>}
     <details className="person-details"><summary>Details</summary><div className="stack compact">
-    {(p.trades.length > 0 || p.areas.length > 0) && <div className="skill-chips">{p.trades.map(t => <span key={t} className="chip">{tradeLabels[t as Trade] ?? t}</span>)}{p.areas.map(a => <span key={a} className="chip chip-area">{a}</span>)}</div>}
+    {(p.trades.length > 0 || p.areas.length > 0) && <div className="skill-chips">{p.trades.map(t => <span key={t} className="chip">{tradeLabels[t as Trade] ?? t}</span>)}{p.areas.map(a => <span key={a} className="chip chip-area" dir="auto" data-no-translate>{a}</span>)}</div>}
     {worker && <p className="small muted person-record">Jobs done: {p.done_month} this month, {p.done_total} in total{p.off_days?.length ? ` · Off every ${p.off_days.map(d => DAYS[d]).join(', ')}` : ''}</p>}
     {(canEdit || canLink || canRoles) && <div className="row">{canRoles && <RolesButton p={p} base={base} onDone={onDone} />}{canEdit && worker && <><SkillsButton p={p} base={base} areas={areas} onDone={onDone} /><OffDaysButton p={p} base={base} onDone={onDone} /></>}{canLink && (demo || p.signs_in_with === 'code') && <NewLinkButton base={base} userId={p.user_id} name={p.name ?? 'them'} phone={p.phone} />}</div>}
     </div></details>
@@ -81,13 +82,14 @@ export function Team() {
   if (member && !office) return <NoAccess />;
   const others = (team.data ?? []).filter(p => p.user_id !== me.user.id), demo = !!workspace?.is_demo;
   return <div className="page stack team-page">
-    <PageHeader><div><h1>Team</h1></div>
+    <PageHeader><div><h1>Team</h1><p>Your people and their jobs today.</p></div>
       {(!demo || member?.staff_kind!=='office') && <AddFieldWorker key={`${me.user.id}:${base}`} base={base} admin={member?.role === 'admin'} demo={demo} onDone={() => void team.reload()} />}</PageHeader>
     {team.loading ? <Skeleton className="skeleton-card" /> : team.error ? <ErrorState error={team.error} retry={team.reload} /> :
       others.length ? <ul className="person-list">{(team.data ?? []).map(p => <PersonCard key={p.user_id} p={p} base={base} canLink={member?.staff_kind!=='office' && (!demo || p.role==='technician' || member?.role==='admin' && p.role==='staff')} canEdit={office&&member?.staff_kind!=='office'} canRoles={member?.role === 'admin'} areas={areas.data ?? []} self={p.user_id === me.user.id} onDone={() => { void team.reload(); if (p.user_id === me.user.id) reload(); }} />)}</ul> :
       <EmptyState title="Add your first worker">Add a name and phone. We give you a code to send on WhatsApp. They sign in with it. No email needed.</EmptyState>}
     {office && others.length > 0 && <LeaveCalendar base={base} people={team.data ?? []} readOnly={member?.staff_kind==='office'} />}
-    {member?.role === 'admin' && <ArchivedMembers key={(team.data ?? []).length} base={base} onChanged={() => void team.reload()} />}
-    {member?.role === 'admin' && <p className="small"><Link href="/settings/team">Invite people and change roles</Link></p>}
+    {/* Below the list, so they wait for it: shown under the skeleton they would jump down when the list arrives. */}
+    {member?.role === 'admin' && !team.loading && <ArchivedMembers key={(team.data ?? []).length} base={base} onChanged={() => void team.reload()} />}
+    {member?.role === 'admin' && !team.loading && <p className="small"><Link href="/settings/team">Invite people and change roles</Link></p>}
   </div>;
 }

@@ -14,27 +14,27 @@ Recovered 269 translations from static repository tables, local Git history, and
 
 | Language | Sources | Saved refills | Usable | Missing | Pending | Wrong script | Unchanged English | Invalid |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ar-AE | 3136 | 6 | 2121 | 0 | 1014 | 1 | 0 | 0 |
-| ne | 3136 | 7 | 1606 | 0 | 1529 | 1 | 0 | 0 |
-| hi | 3136 | 5 | 1621 | 0 | 1514 | 1 | 0 | 0 |
-| ur | 3136 | 7 | 1606 | 0 | 1529 | 1 | 0 | 0 |
-| bn | 3136 | 6 | 1622 | 0 | 1513 | 1 | 0 | 0 |
-| ml | 3136 | 19 | 1590 | 0 | 1545 | 1 | 0 | 0 |
-| ta | 3136 | 6 | 1621 | 0 | 1513 | 2 | 0 | 0 |
-| ps | 3136 | 6 | 1604 | 0 | 1531 | 1 | 0 | 0 |
-| fa-AF | 3136 | 15 | 1590 | 0 | 1545 | 1 | 0 | 0 |
-| fa-IR | 3136 | 3 | 1602 | 0 | 1533 | 1 | 0 | 0 |
-| fil | 3136 | 8 | 1589 | 0 | 1545 | 2 | 0 | 0 |
-| zh-CN | 3136 | 19 | 1576 | 0 | 1559 | 1 | 0 | 0 |
-| sw-KE | 3136 | 18 | 1575 | 0 | 1560 | 1 | 0 | 0 |
-| am | 3136 | 18 | 1575 | 0 | 1560 | 1 | 0 | 0 |
-| ti | 3136 | 18 | 1592 | 0 | 1542 | 2 | 0 | 0 |
-| so | 3136 | 18 | 1590 | 0 | 1544 | 1 | 1 | 0 |
-| yo | 3136 | 18 | 1573 | 0 | 1562 | 1 | 0 | 0 |
-| ha | 3136 | 18 | 1591 | 0 | 1544 | 1 | 0 | 0 |
-| ig | 3136 | 18 | 1586 | 0 | 1549 | 1 | 0 | 0 |
-| lg | 3136 | 18 | 1573 | 0 | 1560 | 3 | 0 | 0 |
-| tw | 3136 | 18 | 1584 | 0 | 1551 | 1 | 0 | 0 |
+| ar-AE | 3164 | 6 | 2162 | 0 | 1001 | 1 | 0 | 0 |
+| ne | 3164 | 7 | 1609 | 0 | 1554 | 1 | 0 | 0 |
+| hi | 3164 | 5 | 1624 | 0 | 1539 | 1 | 0 | 0 |
+| ur | 3164 | 7 | 1609 | 0 | 1554 | 1 | 0 | 0 |
+| bn | 3164 | 6 | 1625 | 0 | 1538 | 1 | 0 | 0 |
+| ml | 3164 | 19 | 1593 | 0 | 1570 | 1 | 0 | 0 |
+| ta | 3164 | 6 | 1624 | 0 | 1538 | 2 | 0 | 0 |
+| ps | 3164 | 6 | 1607 | 0 | 1556 | 1 | 0 | 0 |
+| fa-AF | 3164 | 15 | 1593 | 0 | 1570 | 1 | 0 | 0 |
+| fa-IR | 3164 | 3 | 1605 | 0 | 1558 | 1 | 0 | 0 |
+| fil | 3164 | 8 | 1592 | 0 | 1570 | 2 | 0 | 0 |
+| zh-CN | 3164 | 19 | 1579 | 0 | 1584 | 1 | 0 | 0 |
+| sw-KE | 3164 | 18 | 1578 | 0 | 1585 | 1 | 0 | 0 |
+| am | 3164 | 18 | 1578 | 0 | 1585 | 1 | 0 | 0 |
+| ti | 3164 | 18 | 1595 | 0 | 1567 | 2 | 0 | 0 |
+| so | 3164 | 18 | 1593 | 0 | 1569 | 1 | 1 | 0 |
+| yo | 3164 | 18 | 1576 | 0 | 1587 | 1 | 0 | 0 |
+| ha | 3164 | 18 | 1594 | 0 | 1569 | 1 | 0 | 0 |
+| ig | 3164 | 18 | 1589 | 0 | 1574 | 1 | 0 | 0 |
+| lg | 3164 | 18 | 1576 | 0 | 1585 | 3 | 0 | 0 |
+| tw | 3164 | 18 | 1587 | 0 | 1576 | 1 | 0 | 0 |
 
 ## Existing values needing review
 
@@ -82,6 +82,8 @@ Each key below is missing or explicitly pending in the listed language files. �
 - ". Remove them in Settings, Members first, or archive the client." — All
 - ". The whole batch must pass validation." — All
 - "/ 2,000 characters" — All
+- "1 job" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "1 request to check" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "1 year" — All
 - "24 hours (maximum)" — All
 - "30 days" — All
@@ -94,6 +96,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "A reason is required. You can undo rejection for 10 minutes." — All
 - "A short thank you" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "A site connects each job to a location." — All
+- "A technician’s Today on a phone: the next job with Start and Call" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "AC unit" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "AI summaries did not load. You can still check each request." — All
 - "AI summaries did not work. You can still check each request." — All
@@ -137,11 +140,13 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Added {name}. Open Team and tap New sign in to make a code." — All
 - "Added {value1} at {name}." — All
 - "Adding a" — All
+- "Adding…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Adds jobs and answers clients." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Admins can mark jobs as paid" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "After photos" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "After photos:" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
-- "Agent or WhatsApp preview" — All
+- "Agent (Ctrl J)" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Agent or WhatsApp preview" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Agent settings saved." — All
 - "Agent suggests" — All
 - "Agents using" — All
@@ -180,7 +185,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Archive instead" — All
 - "Archive it instead: it leaves your daily lists and every job stays." — All
 - "Archive {who}?" — All
-- "Archived clients" — All
+- "Archived clients" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Archived sites (" — All
 - "Archived. The file stays on the record." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Archived. The parts history stays." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -196,14 +201,14 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Ask before important changes only. Simple team notes are saved straight away" — All
 - "Ask for days off. Your supervisor answers here." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Ask for work and follow it here." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
-- "Ask the Agent" — All
+- "Ask the Agent" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Ask the agent" — All
 - "Ask the client to sign off" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Ask to delete my account" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Ask your company to add your home address." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Ask your maintenance team to add a site." — All
 - "Ask your manager for an invite link. Open it on this phone and you will join straight away." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
-- "Ask {agentName}" — All
+- "Ask {agentName}" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Asked by" — All
 - "Asks for repairs and follows them for Harbor & Pine." — All
 - "Asks for repairs and follows them for Northgate." — All
@@ -411,10 +416,11 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Document added." — All
 - "Document removed." — All
 - "Don't import" — All
-- "Done job" — All
+- "Done job" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Download error report" — All
 - "Download your profile, preferences and your own work records as JSON. Company downloads exclude private chats, preferences and personal Agent memory." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Draft bill" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Drafting…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Due date cleared" — All
 - "Due date set to {value1}" — All
 - "Due date · earliest" — All
@@ -496,6 +502,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Go ahead." — All
 - "Google handles Google sign in, Neon hosts the database and Vercel hosts the website. Your browser provider delivers notifications. Agent requests can send your message and relevant work context to configured free AI services: Google Gemini, OpenRouter, Cloudflare, Kilo, OVHcloud, Z.AI, NVIDIA, Requesty, Groq, Cerebras and Mistral. Translation can send the text being translated to these services, except OpenRouter and Requesty. Providers may process data outside the UAE under their own terms." — All
 - "Got a code from your admin? Sign in with a code" — All
+- "Groundwork at work" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Groundwork field" — All
 - "Groundwork helps facility maintenance companies run their jobs, technicians and clients in one place." — All
 - "Groundwork is a portfolio project by Adhil Shanif. Your company decides why it uses your work records. Groundwork provides the tools to store and manage them. This notice explains your choices under the UAE Personal Data Protection Law, Federal Decree Law 45 of 2021." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -517,7 +524,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Home client" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "How did it end?" — All
 - "How did we do?" — All
-- "How it works" — All
+- "How it works" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "How long we keep data" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "How many visits the contract covers, like 12." — All
 - "How much is a visit" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -560,6 +567,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Its {value1} will be deleted too." — All
 - "Its {value1}{value2} will be deleted too." — All
 - "I’ve saved my key" — All
+- "Job #{number} is already set to {priority} priority. Nothing was changed." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Job #{order_number}" — All
 - "Job #{order_number} {value2}" — All
 - "Job completed" — All
@@ -577,6 +585,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Jobs appear here when a client asks for work or you add one." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Jobs are not given to" — All
 - "Jobs assigned." — All
+- "Jobs can be given to them on those days again." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Jobs the office gives you show here." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Jobs with a visit day show here." — All
 - "Join a company" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -611,7 +620,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Link copied." — All
 - "Linked record" — All
 - "Living room" — ne, hi, ur, ps, fa-IR, fil, zh-CN, sw-KE, am, yo, lg
-- "Loading dashboard" — All
+- "Loading dashboard" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Loading demo picker" — All
 - "Loading details" — All
 - "Loading equipment…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -663,6 +672,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Month" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "More people" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Most of the promised time has passed and nobody is on the way yet." — ne, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Move job" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Moved {link} to {value2}." — All
 - "Moved." — All
 - "My day" — All
@@ -691,6 +701,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "No fixes found. Try another month or search." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "No imports yet" — All
 - "No invite links yet" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "No jobs" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "No jobs match these filters" — All
 - "No jobs match these filters." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "No jobs on this unit yet." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -743,6 +754,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Not ready" — All
 - "Not set" — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Not set yet" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Not yet" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Note" — All
 - "Nothing changes until you approve." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Nothing changes until you say yes." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -785,7 +797,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Only the team can mark no photos." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Open Home to see the plan. Nothing is saved until you say yes." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Open Settings then Your data to download your own JSON file or ask to delete your account. An owner or admin can download company work records and handle deletion requests. Each company approves its part before an account shared across companies is deleted. Your personal account fields are cleared, sign in stops and job history keeps a neutral name, Deleted person. Private conversations and personal Agent memory are removed. Work comments and reports stay as company records. Ask the company to" — All
-- "Open a row to review its details and suggestions." — All
+- "Open a row to review its details and suggestions." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Open follow up visit" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Open my home" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Open settings" — All
@@ -823,6 +835,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Pick a job below to give it a day." — All
 - "Pick a rating from one to five." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Pick a trade for this job to see who fits best." — All
+- "Pick how it ended to save." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Pick how it ended. Nothing is chosen for you." — All
 - "Pin" — ig, tw
 - "Pinned" — All
@@ -858,6 +871,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Put back the standard name for the {value1} role" — All
 - "Questions and your choices" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Queue" — All
+- "Quick answers" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Raise your first request." — All
 - "Rate this job before it closes." — All
 - "Rating" — All
@@ -888,7 +902,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Remove this message?" — All
 - "Remove this word?{value1}" — All
 - "Removed a request to join." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
-- "Removed." — All
+- "Removed." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Removed. It had no parts history." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Reopen" — All
 - "Reopen job" — All
@@ -970,11 +984,14 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Saved. {count} booked {value2} someone else." — All
 - "Saved. {value1} back to Open." — All
 - "Saving changes…" — All
+- "Saving…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Say what you found and did, in your language" — All
 - "Scheduled date · earliest" — All
 - "Scheduled date · latest" — All
 - "Scheduled for" — All
 - "Scope" — All
+- "Screen recording of the demo. The owner approves today’s plan." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Screen recording: the owner opens today’s plan, sees a technician picked for each job and approves it" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Search my fixes" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Search {label}" — All
 - "Search {value1}" — All
@@ -1007,8 +1024,10 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Send {value1} to queue" — All
 - "Sending" — All
 - "Sending codes to phones is not switched on yet, so no code went out. Your number stays as it is. Ask the office to change it for you." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Sending…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Sent" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Sent a request to join." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Sent on WhatsApp by" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Sent the price for {link}. I will tell you when the client answers." — All
 - "Sent to" — All
 - "Sent to New requests" — All
@@ -1058,12 +1077,14 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Something went wrong on our side. Please try again." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Somewhere else" — ne, hi, ur, ps, fa-IR, fil, zh-CN, sw-KE, am, yo, lg
 - "Sort jobs" — All
+- "Source" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Speak in your own words." — All
 - "Speak or type" — All
 - "Spreadsheet column" — All
 - "Start a conversation with someone on your team or a client." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Start a message" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Start a new demo" — All
+- "Start again" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Start again to get a new sign in link." — All
 - "Start here" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Start over" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -1074,7 +1095,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Starting over" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Status: Open" — fil
 - "Step {value1}" — All
-- "Still working on it…" — All
+- "Still working on it…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Stop for today" — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Stop reading" — All
 - "Stop recording" — All
@@ -1143,6 +1164,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "The office will confirm the price. I won't guess it." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The office will set a time for this job." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The owner kept this draft. It is not sent." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "The owner’s Home on a laptop: today’s jobs, what needs attention and today’s visits" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The part has arrived. Open the follow up visit?" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The plan is saved. Each person can see his day in the app." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The plan is saved. Each person can see his day in the app. No phone notification went out." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -1160,7 +1182,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Their" — All
 - "There are no free visits in this period. Try another day." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "They" — All
-- "Thinking…" — All
+- "Thinking…" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "This" — All
 - "This Google account belongs to a different workspace login. We’ve ended your previous session. Please try again." — All
 - "This account can’t sign in here" — All
@@ -1260,7 +1282,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Type the code from your new number. The number is not saved until the code matches." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Unarchive" — All
 - "Unassign this member’s jobs before making them a client." — All
-- "Unavailable" — All
+- "Unavailable" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Unavailable from this status" — All
 - "Undo has expired" — All
 - "Undo this?" — All
@@ -1414,13 +1436,14 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "What {value1} can do" — All
 - "What {value1} does" — All
 - "WhatsApp number" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
-- "WhatsApp preview" — All
+- "WhatsApp preview" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Where in your home is the problem?" — ne, hi, ur, ps, fa-IR, fil, zh-CN, sw-KE, am, yo, lg
 - "Which home is this for?" — ne, hi, ur, ps, fa-IR, fil, zh-CN, sw-KE, am, yo, lg
 - "Which part?" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Which person do you mean? {names}." — fa-AF, fa-IR
 - "Who" — All
 - "Who can read this" — All
+- "Who goes where this week." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Who handles your data" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Who in your company can see it" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Who is this for" — ne, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
@@ -1462,6 +1485,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "You can sign in again any time." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "You can unarchive later." — All
 - "You cannot make this change on this job." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "You did not finish this request." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "You don’t have permission to do this. Ask the owner if you need it." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "You don’t have permission to see this." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "You finished" — All
@@ -1494,6 +1518,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Your message was sent in Team space." — All
 - "Your message was sent. The reader gets a notification." — All
 - "Your next job is" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Your people and their jobs today." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Your phone number is saved." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Your private sandbox has expired or been cleared. Start a new demo to explore again." — All
 - "Your request is withdrawn." — All

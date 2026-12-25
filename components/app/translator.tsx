@@ -1,7 +1,7 @@
 'use client';
 import { useContext, useEffect, useState } from 'react';
 import { DEFAULT_LANGUAGE, LANGUAGES, isRtl } from '../../lib/languages';
-import { inReaderScript, isEnglish, languageFileUrl, mergeLanguageFile, readTranslationCache, replaceTranslation, translationPieces, translationSource, TRANSLATION_ATTRIBUTES, TRANSLATION_SKIP } from '../../lib/i18n';
+import { inReaderScript, isEnglish, KEEP_AS_IS, languageFileUrl, mergeLanguageFile, readTranslationCache, replaceTranslation, translationPieces, translationSource, TRANSLATION_ATTRIBUTES, TRANSLATION_SKIP } from '../../lib/i18n';
 import { useResource } from './resource';
 import { historyTemplates } from '../../lib/ui/job-history';
 import { notificationTemplates } from '../../lib/ui/notifications';
@@ -86,6 +86,10 @@ export function Translator() {
     let cache: Record<string, string> = {...(initialWords.language === language ? initialWords.words : {})};
     try { cache = {...readTranslationCache(localStorage.getItem(key), language), ...cache}; } catch { /* Storage may be disabled. */ }
     if (demoProof) Object.assign(cache, demoJobTranslations(cache), duneHarbourTranslations(language));
+    // Text the server already translated (for example "ما فعله Groundwork") is a value of the language file. It is
+    // never English source, even when it keeps a product name in Latin letters, so it is never sent again.
+    let shownValues: Set<string> | null = null;
+    const alreadyTranslated = (text: string) => { const t = text.trim(); if (KEEP_AS_IS.has(t)) return true; if (!t || Object.hasOwn(cache, t)) return false; shownValues ??= new Set(Object.values(cache)); return shownValues.has(t); };
     const textSlots = new Map<Text, Slot>(), attributeSlots = new Map<Element, Map<string, Slot>>();
     const attempted = new Set<string>();
     const pending = new Set<string>();
@@ -115,7 +119,7 @@ export function Translator() {
         return;
       }
       // Words already in the reader's script (a date from Intl, a value the client typed) show as they are, never "…".
-      if (inReaderScript(slot.source, language)) { if (current !== slot.source) write(slot, slot.source); else slot.applied = current; return; }
+      if (inReaderScript(slot.source, language) || alreadyTranslated(slot.source)) { if (current !== slot.source) write(slot, slot.source); else slot.applied = current; return; }
       const resolved = replaceTranslation(slot.source, cache, demoProof);
       const waiting = translationSource(slot.source);
       // An Agent reply never shows "…": until its translation arrives it shows the words as written.
@@ -189,6 +193,7 @@ export function Translator() {
       if (stopped) return;
       const received = readTranslationCache(JSON.stringify(result.translations), language);
       for (const source of strings) if (Object.hasOwn(received, source)) cache[source] = received[source];
+      shownValues = null;
       try { localStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(cache).slice(-5000)))); } catch { /* Keep the in memory cache. */ }
       scan();
     }
@@ -226,7 +231,7 @@ export function Translator() {
     const publishNotices=()=>setNotificationLanguage(language,[...Object.values(notificationTemplates),...Object.values(historyTemplates)].every(template=>cache[template])?{...cache}:null);
     const fileReady: Promise<void> = initialWords.language === language && initialWords.words ? Promise.resolve().then(() => { publishNotices(); scan(); }) : fetch(languageFileUrl(language), { signal: abort.signal, mode: 'cors', credentials: 'same-origin' })
       .then(r => (r.ok ? r.text() : null))
-      .then(raw => { if (!stopped) { const changed=mergeLanguageFile(cache,raw,language); if(demoProof)Object.assign(cache,demoJobTranslations(cache),duneHarbourTranslations(language)); publishNotices(); if(changed||demoProof)scan(); } })
+      .then(raw => { if (!stopped) { const changed=mergeLanguageFile(cache,raw,language); if(demoProof)Object.assign(cache,demoJobTranslations(cache),duneHarbourTranslations(language)); shownValues=null; publishNotices(); if(changed||demoProof)scan(); } })
       .catch(() => { if (!stopped) publishNotices(); });
     scan();
     // Suspense pages hydrate after this effect. Scan again once their hosts exist.

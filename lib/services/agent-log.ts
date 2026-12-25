@@ -19,11 +19,20 @@ export function recordSnapshot(tool: string, args: Record<string, any>, record: 
   return { id: record.id, record: tool === 'update_client' ? 'client' : 'site', fields };
 }
 /** One plain line: what the person asked, then what the change does. Built by the server, never by the model. */
-export function whyNote(ask: string, effects: string[]) {
+/** The Why line on a change card: only the person's own words. The card above it already says what changes. */
+export function whyNote(ask: string, _effects?: string[]) {
   const said = ask.replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
-  const quote = said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
-  const does = effects.map(e => e.replace(/\s+/g, ' ').trim().replace(/[.:]+$/, '')).filter(Boolean).join('. ').replace(/:\./g, '.');
-  return `${quote ? `You said "${quote}". ` : ''}${does ? (/[.?!]$/.test(does) ? does : `${does}.`) : ''}`.slice(0, 400);
+  return said.length > 140 ? `${said.slice(0, 137).trim()}...` : said;
+}
+/**
+ * The words the person typed for this change. A job tapped under a question such as "Which job do you mean?"
+ * only picks the job, so the Why line keeps the request typed before it.
+ */
+export function typedAsk(messages: { role: string; content: string }[]) {
+  const last = messages.at(-1), asked = messages.at(-2);
+  const tapped = last?.role === 'user' && /^(?:job|مهمة)\s*#\s*\d+/iu.test(last.content.trim()) && asked?.role === 'assistant' && /[?؟]\s*$/u.test(asked.content.trim());
+  const users = messages.filter(m => m.role === 'user');
+  return (tapped && users.length > 1 ? users.at(-2) : users.at(-1))?.content ?? '';
 }
 export function jobSnapshot(order: Record<string, any> | null) {
   if (!order) return null;

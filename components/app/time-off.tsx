@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { formatInLang } from '../../lib/date-lang';
-import { Button, Dialog, useToast, Dropdown } from '../ui';
+import { Button, ConfirmDialog, Dialog, useToast, Dropdown } from '../ui';
 import { request, RequestError } from '../../lib/ui/api';
 import { useResource } from './resource';
 
@@ -37,11 +37,16 @@ export function LeaveCalendar({ base, people, readOnly }: { base: string; people
       toast(r.reopened ? `Saved. ${r.reopened === 1 ? '1 job went' : `${r.reopened} jobs went`} back to Open.` : r.clashes?.length ? `Saved. ${r.clashes.length} booked ${r.clashes.length === 1 ? 'job needs' : 'jobs need'} someone else.` : 'Saved.');
     } catch (e) { setError(e instanceof RequestError ? e.message : 'We could not save. Try again.'); } finally { setBusy(false); }
   }
-  async function remove(id: string) { try { await request(`${base}/time-off/${id}`, { method: 'DELETE' }); void list.reload(); toast('Removed.'); } catch { toast('That did not save. Try again.'); } }
+  // Removing leave asks first: the person may be given jobs on those days again.
+  const [removing, setRemoving] = useState<Entry | null>(null), [removeBusy, setRemoveBusy] = useState(false);
+  async function remove(id: string) { setRemoveBusy(true); try { await request(`${base}/time-off/${id}`, { method: 'DELETE' }); setRemoving(null); void list.reload(); toast('Removed.'); } catch { toast('That did not save. Try again.'); } finally { setRemoveBusy(false); } }
   const rows = list.data?.time_off ?? [];
   return <section className="stack compact card leave-calendar"><div className="heading-row"><h2>Leave</h2>{!readOnly && <Button variant="secondary" onClick={() => { setWho(workers[0]?.user_id ?? ''); setFrom(today()); setTo(today()); setKind('leave'); setOpen(true); }}>Add leave</Button>}</div>
-    {rows.length ? <ul className="timeoff-list">{rows.map(e => <li key={e.id}><span><strong>{e.name ?? 'Team member'}</strong> · {kindLabel(e.kind)}{(e as Entry & { status?: string }).status === 'pending' ? ' (waiting)' : ''} · {e.starts_on === e.ends_on ? <span data-no-translate>{nice(e.starts_on)}</span> : <><span data-no-translate>{nice(e.starts_on)}</span> to <span data-no-translate>{nice(e.ends_on)}</span></>}</span>{!readOnly && <Button variant="secondary" onClick={() => void remove(e.id)} aria-label={`Remove leave for ${e.name ?? 'them'}`}>Remove</Button>}</li>)}</ul>
+    {rows.length ? <ul className="timeoff-list">{rows.map(e => <li key={e.id}><span>{e.name ? <strong dir="auto" data-no-translate>{e.name}</strong> : <strong>Team member</strong>} · {kindLabel(e.kind)}{(e as Entry & { status?: string }).status === 'pending' ? ' (waiting)' : ''} · {e.starts_on === e.ends_on ? <span data-no-translate>{nice(e.starts_on)}</span> : <><span data-no-translate>{nice(e.starts_on)}</span> to <span data-no-translate>{nice(e.ends_on)}</span></>}</span>{!readOnly && <Button variant="secondary" onClick={() => setRemoving(e)} aria-label={`Remove leave for ${e.name ?? 'them'}`}>Remove</Button>}</li>)}</ul>
       : <p className="small muted">Nobody is away. Add leave here, and jobs are not given to that person on those days.</p>}
+    {removing && <ConfirmDialog open onClose={() => { if (!removeBusy) setRemoving(null); }} danger busy={removeBusy} confirmLabel="Remove" onConfirm={() => void remove(removing.id)}
+      title={removing.starts_on === removing.ends_on ? `Remove ${removing.name ?? 'this person'}'s leave on ${nice(removing.starts_on)}?` : `Remove ${removing.name ?? 'this person'}'s leave from ${nice(removing.starts_on)} to ${nice(removing.ends_on)}?`}>
+      Jobs can be given to them on those days again.</ConfirmDialog>}
     <Dialog open={open} onClose={() => setOpen(false)} busy={busy} title="Add leave" footer={<><Button variant="secondary" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button busy={busy} onClick={add}>Save</Button></>}>
       <div className="stack compact">
         <label className="field"><span>Who</span><Dropdown label="Person" width={320} value={who} onChange={setWho} options={workers.map(p => ({ value: p.user_id, label: p.name ?? 'Team member', noTranslate: !!p.name }))} /></label>
@@ -82,7 +87,7 @@ export function LeaveRequests({ base, self }: { base: string; self: string }) {
   const waiting = rows.filter(r => r.status === 'pending' && r.user_id !== self), mine = rows.filter(r => r.user_id === self);
   if (!waiting.length && !mine.length) return null;
   return <section className="card stack compact leave-requests">
-    {canDecide && waiting.length > 0 && <><h2>Time off requests</h2><ul>{waiting.map(r => <li key={r.id}><span><strong>{r.name ?? 'Team member'}</strong> · {kindLabel(r.kind)} · {span(r)}</span><div className="row"><Button variant="secondary" size="sm" busy={busy === r.id} onClick={() => void decide(r.id, 'approved')}>Approve</Button><Button size="sm" variant="secondary" disabled={busy === r.id} onClick={() => void decide(r.id, 'declined')}>Decline</Button></div></li>)}</ul></>}
+    {canDecide && waiting.length > 0 && <><h2>Time off requests</h2><ul>{waiting.map(r => <li key={r.id}><span>{r.name ? <strong dir="auto" data-no-translate>{r.name}</strong> : <strong>Team member</strong>} · {kindLabel(r.kind)} · {span(r)}</span><div className="row"><Button variant="secondary" size="sm" busy={busy === r.id} onClick={() => void decide(r.id, 'approved')}>Approve</Button><Button size="sm" variant="secondary" disabled={busy === r.id} onClick={() => void decide(r.id, 'declined')}>Decline</Button></div></li>)}</ul></>}
     {mine.length > 0 && <><h2>My time off</h2><ul>{mine.map(r => <li key={r.id}><span>{kindLabel(r.kind)} · {span(r)}</span><strong className="small">{statusWord[r.status] ?? r.status}</strong></li>)}</ul></>}
   </section>;
 }

@@ -18,5 +18,5 @@ export function BestMatch({ base, id, version, current, busy, onAssign }: { base
   const why = <>{best.trade_match && data.trade && <>{tradeLabels[data.trade]} · </>}{best.area_match && <><span data-no-translate>{data.area}</span> · </>}<span>{`${best.today} today`}</span></>;
   const name = best.name ?? 'Team member';
   return <div className="best-match"><div>{data.preference_reason&&<p>{data.preference_reason}</p>}<strong>Best for this job: <ContactName name={name} userId={best.user_id}/></strong><p className="small">{why}</p></div>
-    {best.user_id === current ? <span className="small">Assigned</span> : <Button variant="secondary" busy={busy} onClick={() => onAssign(best.user_id)}>Assign {name}</Button>}</div>;
+    {best.user_id === current ? <span className="small">Assigned</span> : <Button variant="secondary" busy={busy} onClick={() => onAssign(best.user_id)}>Assign <bdi data-no-translate>{name}</bdi></Button>}</div>;
 }

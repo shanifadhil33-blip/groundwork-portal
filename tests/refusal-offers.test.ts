@@ -42,7 +42,7 @@ it('AGENT11: technician gets one named supervisor offer per refused tool, with t
  const offer=r.offers[0];expect(offer).toMatchObject({to_name:'Sam',label:'Ask Sam',work_order_id:o.id});
  expect(offer.question).toContain('Ravi');expect(offer.question).toContain('Give this job to Nabil');expect(offer.question).toContain(`Job #${o.order_number}`);
  const log=(await listDecisions(ids.ravi,ws)).find((r:any)=>r.tool==='assign_work_order')!;
- expect(log).toMatchObject({outcome:'refused',reason:REFUSAL_REASON.technician});expect(log.summary).toBe(offer.proposed);expect(log.why).toContain('Offered to ask Sam.');
+ expect(log).toMatchObject({outcome:'refused',reason:REFUSAL_REASON.technician});expect(log.summary).toBe(offer.proposed);expect(log.why).toContain('Give this job to Nabil');expect(log.why).not.toContain('Offered');
  const history=vi.mocked(assistantTurn).mock.calls[1][0];
  for(const result of history.filter(m=>m.role==='result'))expect((result as any).result.content[0].text).toMatch(/Nothing is sent yet\. Say Sam can make this change and he can tap Ask Sam below to send the request\. Never say you will ask or have asked\.$/);
  setAuthResolverForTests(async()=>ids.ravi);

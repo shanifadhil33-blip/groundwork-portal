@@ -8,7 +8,7 @@ const item=z.object({row_id:z.uuid(),summary:z.string().max(140),priority:z.enum
 /**
  * Free provider fallback chain. Order: Gemini, OpenRouter free models, Cloudflare Workers AI, Kilo and OVH (no key), Z.AI, NVIDIA and Requesty free models when keyed (best for simple replies), then Groq, Cerebras and Mistral when their keys exist.
  * A provider is used only when its key is set in Vercel env. Models can be changed without code via AI_<PROVIDER>_MODELS (comma list).
- * Every attempt has a timeout; one attempt per provider for assistant requests. Quota errors cool down the entire provider.
+ * Every attempt has a timeout; one attempt per provider for assistant requests, two when its model was busy (5xx such as a 503), timed out or dropped. Quota errors cool down the entire provider.
  */
 type Kind='gemini'|'openai';
 export type Provider={name:string;kind:Kind;url:string;headers:Record<string,string>;model:string;format?:'cloudflare'};
@@ -156,7 +156,8 @@ export function fitRequest(p:Provider,body:any,adapted=false):any {
  return out;
 }
 /** Two different healthy providers start together for assistant turns. Losers are cancelled.
- * Assistant requests spend at most one attempt on each provider to protect free quotas.
+ * Assistant requests spend at most one attempt on each provider to protect free quotas, or two when the first model
+ * was busy (a 5xx such as Gemini's 503 high demand), timed out or dropped the connection.
  */
 export async function withFallback<T>(label:string,build:(p:Provider)=>unknown,parse:(p:Provider,data:any)=>T|null,{timeout=15000,deadline=40000,shouldContinue=():boolean=>true,concurrency=():number=>2}={},list=providers()):Promise<T|null>{
  const task:Task=BULK.has(label)?'bulk':'assistant';
@@ -167,8 +168,15 @@ export async function withFallback<T>(label:string,build:(p:Provider)=>unknown,p
   return x&&y?x.latency-y.latency:x?-1:y?1:0;
  });
  const attempts=new Map<string,number>(),blocked=new Set<string>(),tried=new Set<string>();
+ // Providers whose model was busy (5xx such as Gemini's 503 high demand), timed out or dropped the connection.
+ // That is about one model, not the free quota, so the provider's next model may still answer.
+ // A busy model answers at once, so every model of that provider may be tried; a timeout costs seconds, so only one more.
+ const busy=new Set<string>(),slow=new Set<string>();
  const controller=new AbortController();
- const eligible=(p:Provider)=>Date.now()<until&&shouldContinue()&&!blocked.has(p.name.split('/')[0])&&(providerCooldown.get(p.name.split('/')[0])??0)<=Date.now()&&(attempts.get(p.name.split('/')[0])??0)<(task==='assistant'?1:2)&&(tried.has(p.name)||(cooldown.get(p.name)??0)<=Date.now())&&(exhausted.get(p.name)??0)<=Date.now();
+ const limit=(id:string)=>busy.has(id)?Infinity:task==='assistant'&&!slow.has(id)?1:2;
+ // relaxed: the last sweep, with time left and nothing answered, also tries the remaining models of a provider that
+ // timed out and models still resting after a short failure in an earlier request. Out of quota and blocked providers stay skipped.
+ const eligible=(p:Provider,relaxed=false)=>Date.now()<until&&shouldContinue()&&!blocked.has(p.name.split('/')[0])&&(providerCooldown.get(p.name.split('/')[0])??0)<=Date.now()&&((relaxed&&slow.has(p.name.split('/')[0]))||(attempts.get(p.name.split('/')[0])??0)<limit(p.name.split('/')[0]))&&(relaxed||tried.has(p.name)||(cooldown.get(p.name)??0)<=Date.now())&&(exhausted.get(p.name)??0)<=Date.now();
  const attempt=async(p:Provider):Promise<T|null>=>{
   const started=Date.now(),id=p.name.split('/')[0],left=until-started;
   if(left<250||controller.signal.aborted)return null;
@@ -195,6 +203,8 @@ export async function withFallback<T>(label:string,build:(p:Provider)=>unknown,p
    const failure=e instanceof Skip?e:new Skip(true,0,0,'invalid_response');
    console.warn('[ai] provider failed',{provider:CHAIN.some(v=>v.id===id)?id:'custom',status:failure.status,reason:failure.status===429||failure.status===402?'quota':failure.reason,...(failure.errorBody!==undefined?{errorBody:failure.errorBody}:{})});
    if(!failure.retry)blocked.add(id);
+   else if(failure.status>=500)busy.add(id);
+   else if(failure.status===0)slow.add(id);
    cooldown.set(p.name,Date.now()+(failure.cool||20000));
    void recordUsage(label,p.name,false);return null;
   }finally{if(timer)clearTimeout(timer);controller.signal.removeEventListener('abort',cancelled);local.abort();}
@@ -219,6 +229,9 @@ export async function withFallback<T>(label:string,build:(p:Provider)=>unknown,p
   if(Date.now()<until)fill();
  }
  for(const p of task==='bulk'?first.concat(order):[]){const id=p.name.split('/')[0];if(!eligible(p)||(attempts.get(id)??0)!==1)continue;const out=await attempt(p);if(out!==null){controller.abort();return out;}if(Date.now()>=until)break;}
+ // Last chance before the person sees a failure: any model not tried in this request that is only resting after a
+ // short failure (not out of quota). One at a time, within the same deadline.
+ if(task==='assistant')for(const p of order){if(tried.has(p.name)||!eligible(p,true))continue;tried.add(p.name);const out=await attempt(p);if(out!==null){controller.abort();return out;}if(Date.now()>=until)break;}
  controller.abort();
  console.warn('[ai] fallback',{reason:Date.now()>=until?'deadline':order.length?'providers_exhausted':'no_provider'});
  return null;

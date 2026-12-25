@@ -13,6 +13,7 @@ vi.mock('../lib/services/shared',async(orig)=>{const {z}=await import('zod');ret
  if(sql.startsWith('INSERT INTO assistant_actions')){const id='60000000-0000-4000-8000-000000000001';state.actions.set(id,{id,user_id:args[1],workspace_id:args[0],tool:args[2],args:JSON.parse(args[3]),expires_at:new Date(Date.now()+600000)});return {rows:[{id}]};}
  if(sql.startsWith('SELECT * FROM assistant_actions')){const row=state.actions.get(args[2]);return {rows:row&&row.user_id===user&&row.workspace_id===ws?[row]:[]};}
  if(sql.startsWith('UPDATE assistant_actions')){state.actions.get(args[0]).consumed_at=new Date();return {rows:[]};}
+ if(sql.startsWith('SELECT id FROM work_orders'))return {rows:args[1]===state.order.order_number?[{id:state.order.id}]:[]};
  if(sql.includes('FROM sites'))return {rows:[{name:'Marina Exchange',client:'Harbor & Pine'}]};
  if(sql.includes('my_client_kind'))return {rows:[{k:state.kind}]};
  return {rows:[]};
@@ -154,4 +155,22 @@ it('returns successful read evidence if the final model call fails, with time re
  expect(state.turn.mock.calls[0][3]).toBeLessThanOrEqual(20_000);
  expect(state.turn.mock.calls[1][3]).toBeLessThanOrEqual(12_000);
  expect(state.actions.size).toBe(0);
+});
+
+it('after Yes, an Arabic reply uses fixed Arabic wording and the card why is only the user words', async () => {
+ state.language = 'ar-AE'; state.role = 'admin';
+ state.turn.mockResolvedValue({ calls: [{ id: 'p', name: 'set_priority', args: { id: state.order.id, priority: 'high', updated_at: '2026-11-01T00:00:00Z' } }] });
+ // A typed priority change is read without the model (Dec 10), so the card shows the priority typed: urgent.
+ state.call.mockResolvedValue({content:[{type:'text',text:'{}'}],structuredContent:{result:{...state.order,updated_at:'2026-11-01T00:00:00Z'}}});
+ const ask = 'اجعل المهمة #58 عاجلة لأن العميل يشتكي.';
+ const card = await assistant(user, ws, { messages: [{ role: 'user', content: ask }] }) as any;
+ expect(card.pending_action.why).toBe('اجعل المهمة #58 عاجلة لأن العميل يشتكي');
+ state.turn.mockReset();
+ const done = await assistant(user, ws, { messages: [], confirm_action_id: card.pending_action.id }) as any;
+ expect(done.localized).toBe(true);
+ expect(done.reply).toMatch(/^تم(?: يا [^.]+)?\. تغيرت أولوية/);
+ expect(done.reply).toContain('مهمة #58');
+ // Only the job title, a name or a link may stay in Latin letters; the sentence itself is Arabic.
+ expect(done.reply.replace(/\[[^\]]*\]\([^)]*\)/g, '').replace(/Test access control reader/g, '')).not.toMatch(/\b(?:Done|Changed|priority|to)\b/);
+ expect(state.turn).not.toHaveBeenCalled();
 });

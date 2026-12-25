@@ -1,21 +1,13 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { shouldUse3D } from '../../lib/landing/capabilities';
-import { clamp, selectHero, shouldLoadHeroVideo } from '../../lib/landing/hero';
+import { clamp, selectHero, shouldLoadHeroVideo, storyProgress } from '../../lib/landing/hero';
 import { startSequence } from './sequence-runtime';
-const endpoint = 'https://groundwork-portal.vercel.app/api/mcp';
-export function CopyConfig() {
-  const [message, setMessage] = useState('Copy');
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  async function copy() {
-    try { await navigator.clipboard.writeText(`"url": "${endpoint}"`); setMessage('Copied'); }
-    catch { setMessage('Select to copy'); }
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage('Copy'), 2500);
-  }
-  return <div className="lx-config"><div className="lx-config-head"><span>MCP server</span><button type="button" onClick={copy} aria-label="Copy MCP configuration"><span aria-live="polite">{message}</span></button></div><code>"url": "{endpoint}"</code></div>;
-}
+/**
+ * The building behind the story: a live 3D scene on capable laptops, otherwise the pre-rendered frames of the
+ * same scene, drawn from the scroll position on phones and laptops alike. Text blocks fade in once as they
+ * scroll into view.
+ */
 export function LandingExperience() {
   const mount = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -70,7 +62,7 @@ export function LandingExperience() {
     function update() {
       frame = 0;
       if (document.hidden) return;
-      const progress = clamp(-main.getBoundingClientRect().top / Math.max(1, main.offsetHeight - innerHeight));
+      const progress = storyProgress(main);
       root.style.setProperty('--lx-ghost', String(1 - clamp((progress - .72) / .18) * .88));
       if (variant === 'media' && videoLoaded && near && !motion.matches) {
         const rect = story.getBoundingClientRect();
@@ -133,4 +125,58 @@ export function LandingExperience() {
     };
   }, []);
   return <div ref={mount} className="lx-canvas" aria-hidden="true" />;
+}
+
+/**
+ * Scrolling through the pinned recording section plays the screen recording forward (and back when you
+ * scroll up). With reduced motion the recording waits for its play control.
+ */
+export function RecordingScrub() {
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>('.lx-root');
+    if (!root) return;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const video = root.querySelector<HTMLVideoElement>('.lx-recording video');
+    const track = root.querySelector<HTMLElement>('.lx-watch');
+    const bar = root.querySelector<HTMLElement>('.lx-scrub');
+    let watch: IntersectionObserver | undefined, frame = 0, wanted = 0, ready = false;
+    const progress = () => {
+      // 0 when the track's top reaches the top of the screen, 1 when its end does: the pinned part of the scroll.
+      const box = track!.getBoundingClientRect(), span = Math.max(1, box.height - innerHeight);
+      return Math.min(1, Math.max(0, -box.top / span));
+    };
+    const seek = () => {
+      if (!ready || !video || video.seeking) return;
+      const target = wanted * Math.max(0, video.duration - .05);
+      if (Math.abs(video.currentTime - target) > 1 / 60) video.currentTime = target;
+    };
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => { frame = 0; wanted = progress(); bar?.style.setProperty('--lx-progress', wanted.toFixed(4)); seek(); });
+    };
+    if (video && track) {
+      if (motion.matches) { video.poster = '/landing/plan-poster.webp'; video.controls = true; }
+      else {
+        // Load the recording only when the section comes near, then let the scroll drive it.
+        watch = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          watch?.disconnect();
+          video.preload = 'auto';
+          video.addEventListener('loadeddata', () => {
+            // Some phones draw no frame until the video has played once.
+            const settle = () => { ready = true; wanted = progress(); seek(); };
+            video.play().then(() => { video.pause(); settle(); }).catch(settle);
+          }, { once: true });
+          video.addEventListener('seeked', seek);
+          video.load();
+        }, { rootMargin: '800px 0px' });
+        watch.observe(track);
+        addEventListener('scroll', onScroll, { passive: true });
+        addEventListener('resize', onScroll);
+        onScroll();
+      }
+    }
+    return () => { watch?.disconnect(); cancelAnimationFrame(frame); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); video?.removeEventListener('seeked', seek); };
+  }, []);
+  return null;
 }

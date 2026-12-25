@@ -5021,6 +5021,16 @@ body:has(.app-shell) .assistant-input-row .assistant-control.assistant-stop {
 .agent-stopped {
   color: var(--text-2);
 }
+.agent-resume {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.agent-resume p {
+  margin: 0;
+}
 body:has(.app-shell) .assistant-chat .assistant-message.assistant:not(.pending-reply) {
   border: 0;
   padding: 2px 0;
@@ -6768,5 +6778,34 @@ html[lang^=ar] body:has(.app-shell) .app-main .next-job-title {
   }
   body:has(.app-shell) .app-main .page a.ds-row {
     display: grid;
+  }
+}
+/* Says why the main dialog button is grey, under the buttons. */
+.dialog .dialog-footer > p.dialog-footer-note{flex:1 1 100%;margin:0;text-align:end}
+/* The day chip says "3 jobs" in words, and wraps on a narrow phone. */
+.sched-day small{max-width:100%;padding-inline:2px;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+/* Every tap target on a touch screen or a narrow window is at least 44 by 44 px. */
+@media (pointer:coarse),(max-width:640px) {
+  body:has(.app-shell) .button,
+  body:has(.app-shell) .job-more,
+  body:has(.app-shell) .job-more > button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  body:has(.app-shell) :is(.person-summary a,.team-page > p a,.suggestion-row a,.next-job-card h2 a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  body:has(.app-shell) .agent-settings > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  body:has(.app-shell) :is(.today-count,.clickable-row td > a) {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

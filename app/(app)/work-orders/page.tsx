@@ -5,6 +5,7 @@ import { getAppPageData, initialResources } from '../../../lib/server-page-data'
 import { listWorkOrders } from '../../../lib/services/work-orders';
 import { listClients } from '../../../lib/services/clients';
 import { listMembers } from '../../../lib/services/members';
+import { listSuggestions } from '../../../lib/services/suggestions';
 import { isOffice } from '../../../lib/roles';
 import { jobsQuery } from '../../../lib/ui/work-orders';
 export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
@@ -19,6 +20,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
   const resources=await initialResources(app.user,[
     [`${base}/work-orders?${api}`,()=>listWorkOrders(app.user,member.workspace_id,api)],
     ...(isOffice(member?.role)?[[`${base}/clients`,()=>listClients(app.user,member.workspace_id)] as const,[`${base}/members`,()=>listMembers(app.user,member.workspace_id)] as const]:[]),
+    // A client's Sent card comes with the page, so it never pops in above the list and pushes it down.
+    ...(member.role==='client'?[[`${base}/suggestions`,()=>listSuggestions(app.user,member.workspace_id)] as const]:[]),
   ]);
   return <InitialResourceProvider resources={resources}><WorkOrderList/></InitialResourceProvider>;
 }

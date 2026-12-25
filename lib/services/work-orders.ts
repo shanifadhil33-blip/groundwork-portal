@@ -135,6 +135,7 @@ export async function getWorkOrder(user:string,ws:string,id:string) {
   uuid.parse(id);
   const order=(await c.db.query(`SELECT w.*,(SELECT count(*)::int FROM job_photos p WHERE p.workspace_id=w.workspace_id AND p.work_order_id=w.id AND p.kind='after') AS after_photos,(SELECT to_jsonb(a) FROM visible_job_asset(w.workspace_id,w.id) a) AS asset,to_jsonb(s) AS site,to_jsonb(cl) AS client,ws.timezone,
    (SELECT e.details FROM work_order_events e WHERE e.workspace_id=w.workspace_id AND e.work_order_id=w.id AND e.kind='price_change' ORDER BY e.created_at DESC,e.id DESC LIMIT 1) AS price_change,
+   (SELECT js.sender_name FROM job_suggestions js WHERE js.workspace_id=w.workspace_id AND js.work_order_id=w.id AND js.source='whatsapp' ORDER BY js.decided_at DESC NULLS LAST LIMIT 1) AS whatsapp_sender,
    CASE WHEN w.assignee_id IS NULL THEN NULL ELSE coalesce((SELECT to_jsonb(a) FROM visible_assignee(w.workspace_id,w.id) a),jsonb_build_object('id',w.assignee_id)) END AS assignee,
    coalesce((SELECT jsonb_agg(cm ORDER BY cm.created_at,cm.id) FROM comments cm WHERE cm.workspace_id=w.workspace_id AND cm.work_order_id=w.id),'[]') AS comments,
    coalesce((SELECT jsonb_agg(e ORDER BY e.created_at,CASE WHEN e.kind='created' THEN 0 ELSE 1 END,e.id) FROM work_order_events e WHERE e.workspace_id=w.workspace_id AND e.work_order_id=w.id),'[]') AS timeline
@@ -142,6 +143,9 @@ export async function getWorkOrder(user:string,ws:string,id:string) {
    JOIN clients cl ON cl.workspace_id=w.workspace_id AND cl.id=w.client_id
    JOIN workspaces ws ON ws.id=w.workspace_id WHERE w.workspace_id=$1 AND w.id=$2`,[ws,id])).rows[0];
   if(!order)throw missing();
+  // Technicians may not read the WhatsApp request itself (row security), so its sender is looked up for this one
+  // job only, after the read above proved they can see it. Only the sender's name leaves the database.
+  if(!order.whatsapp_sender&&c.role==='technician')order.whatsapp_sender=await withSystem(async db=>(await db.query("SELECT sender_name FROM job_suggestions WHERE workspace_id=$1 AND work_order_id=$2 AND source='whatsapp' ORDER BY decided_at DESC NULLS LAST LIMIT 1",[ws,id])).rows[0]?.sender_name??null);
   // Match node-postgres timestamp types and the API's existing ISO serialization.
   for(const nested of [order.site,order.client,...order.comments,...order.timeline])for(const key of ['created_at','updated_at'])if(nested[key])nested[key]=new Date(nested[key]);
   // Client users see where the work is, never the team's access notes, site contact or internal client notes.

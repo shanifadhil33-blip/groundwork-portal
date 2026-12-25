@@ -15,6 +15,7 @@ export const historyTemplates = {
  priority: '{name} changed the priority of {job} to {priority}.',
  parts: '{name} received a parts update on {job}.',
  checklist: '{name} saved the checklist and materials for {job}.',
+ whatsapp: '{name} sent this on WhatsApp.',
  assistant: 'via assistant',
  agent: 'via AI agent: {key}',
 } as const;
