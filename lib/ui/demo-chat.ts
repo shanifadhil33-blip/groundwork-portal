@@ -4,15 +4,15 @@ import { plainAssistantReply } from './assistant-replies';
 export const DEMO_CHAT_COPY = {
   name: 'Groundwork Agent',
   label: 'This is a simulation using sample data. It is not connected to WhatsApp.',
+  who: 'A client writes on WhatsApp. The Agent answers for your company.',
   online: 'Online',
   typing: 'Typing',
   placeholder: 'Type a message',
   send: 'Send message',
   starters: 'Try one of these',
-  confirmQuestion: 'Shall I go ahead?',
   yes: 'Yes, go ahead',
   no: 'Not now',
-  declined: 'No problem. Nothing was changed.',
+  seeRequest: 'See it in To approve',
   errorTitle: 'That message did not go through.',
   retry: 'Try again',
   demoOnly: 'This chat is only available in the demo.',
@@ -22,14 +22,27 @@ export const DEMO_CHAT_COPY = {
   windowLabel: 'Chat with Groundwork Agent',
 } as const;
 
+/** Messages a client might send. The Agent asks for anything they leave out. */
 export const DEMO_CHAT_STARTERS = [
-  'Which jobs are late today?',
-  'Who is free tomorrow morning?',
   'Book a visit for Al Barsha villa',
+  'The AC is not cooling at Warehouse 9',
 ] as const;
 
+/** What the Agent says to the client in the WhatsApp preview (lib/services/whatsapp-preview.ts). */
+export const PREVIEW_WORDS = {
+  askSite: 'Which place is this for? Send the building or villa and the area.',
+  askProblem: 'What is the problem?',
+  askTime: 'When is a good time for the visit?',
+  askSend: 'Shall I send this request to the team?',
+  sent: 'Sent. Your request is with the team, and they will confirm the visit.',
+  notSent: 'No problem. Nothing was sent.',
+  site: 'Site',
+  problem: 'Problem',
+  time: 'Best time for the visit',
+} as const;
+
 /** Every English sentence the screen can show, in one list for the language files and the tests. */
-export const DEMO_CHAT_WORDS: string[] = [...Object.values(DEMO_CHAT_COPY), ...DEMO_CHAT_STARTERS];
+export const DEMO_CHAT_WORDS: string[] = [...Object.values(DEMO_CHAT_COPY), ...DEMO_CHAT_STARTERS, ...Object.values(PREVIEW_WORDS)];
 
 const CANDIDATE = /\+?\(?\d[\d\s()\-–.]{6,}\d/g;
 const DATE_LIKE = /^\d{1,4}[.\-–]\d{1,2}[.\-–]\d{1,4}$/;

@@ -50,7 +50,8 @@ it('Arabic late jobs are a no AI reply with file words and a local date, preserv
  state.language='ar-AE';const result=await ask('شو الشغل المتأخر اليوم؟');
  expect(result.reply).toContain('المهام المتأخرة: 18');expect(result.reply).toContain('Repair entry door closer');expect(result.reply).toContain('Harbor Annex');expect(result.reply).toContain('أكتوبر');expect(result.reply).not.toContain('In Progress');expect(state.ai).not.toHaveBeenCalled();
  expect(result).toMatchObject({quick:true,localized:true});
- expect(result.reply).toContain(choiceWords('ar-AE')('Highest priority first, then oldest deadline'));
+ // Dec 7: one count line, at most three jobs, then a link to all late jobs.
+ expect(result.reply).toContain(`[${choiceWords('ar-AE')('See all late jobs')}](/work-orders?overdue=true)`);
 });
 it.each(LANGUAGES.filter(l=>!l.code.startsWith('en')).map(l=>l.code))('every quick path uses file words in %s',async language=>{
  state.language=language;

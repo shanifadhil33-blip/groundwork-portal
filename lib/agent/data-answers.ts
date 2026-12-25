@@ -7,6 +7,7 @@ import { listWords,resolveWords } from '../services/agent-words';
 import { inWorkspace } from '../services/shared';
 import { formatDate, workspaceTimezone } from '../dates';
 import { listWorkOrders } from '../services/work-orders';
+import { seeAllLate } from './job-line';
 /**
  * Answers from the app's own data when every AI provider is busy or gives a broken reply.
  * The person never sees an error: common questions (today, late jobs, a job's status, what needs attention,
@@ -96,9 +97,10 @@ async function today(c: AgentContext, tz?: string) {
 }
 
 async function late(c: AgentContext, tz?: string) {
-  const r = await read(c, 'list_work_orders', { overdue: true, sort: 'due_on', dir: 'asc', pageSize: 6 });
+  const r = await read(c, 'list_work_orders', { overdue: true, sort: 'due_on', dir: 'asc', pageSize: 3 });
   if (!r) return null;
-  return r.data?.length ? [`${plural(r.total ?? r.data.length, 'job is', 'jobs are')} late.`, ...r.data.map((j: any) => line(j, tz))].join('\n') : 'Nothing is late. Every job is on time.';
+  const total = r.total ?? r.data?.length ?? 0;
+  return r.data?.length ? [`${plural(total, 'job is', 'jobs are')} late.`, ...r.data.map((j: any) => line(j, tz)), ...(total > 3 ? [seeAllLate(s => s)] : [])].join('\n') : 'Nothing is late. Every job is on time.';
 }
 
 async function job(c: AgentContext, n: number, tz?: string) {
@@ -182,7 +184,7 @@ const QUICK: [QuickLookup, RegExp][] = [
   ['attention', /^(?:what do i need to do|what is waiting|show unread messages)$|^what needs (?:my )?attention(?: today)?$|^(?:is there )?anything (?:that )?needs my attention$/],
   ['parts', /^(?:(?:show|list|which|what)(?: me)?(?: the)?(?: my)? )?(?:jobs|work orders)(?: that)?(?: are)? (?:waiting|on hold) (?:on|for) (?:a )?parts?$|^(?:waiting (?:on|for) parts|parts waiting)$/],
   ['late', /^(?:(?:which|what|show|list)(?: me)?(?: the)?(?: my)? )?(?:jobs|work orders)(?: are)? (?:late|overdue)$|^(?:show |list )?(?:my )?(?:late|overdue) (?:jobs|work orders)$|^(?:is )?anything (?:late|overdue)$/],
-  ['next', /^(?:what(?:'s| is) )?my next (?:job|visit)$|^(?:what(?:'s| is) )?next job$/],
+  ['next', /^(?:what(?:'s| is) )?my next (?:job|visit)$|^(?:what(?:'s| is) )?next job$|^(?:ما\s+)?(?:هي\s+)?(?:مهمتي|زيارتي|وظيفتي) التالية$|^ما (?:هي )?(?:المهمة|الزيارة) التالية$/u],
   ['today', /^(?:what (?:do i have|are my jobs|is on) today|(?:show )?my jobs today|(?:show )?today'?s jobs|what is my day)$/],
   ['free_tomorrow', /^who(?:'s| is) free tomorrow$/],
   ['client_requests', /^how are my requests (?:going|doing)$|^(?:show )?my requests$/],
@@ -194,7 +196,7 @@ function directQuick(question: string): QuickLookup | null {
   if(/^(?:شو الشغل المتأخر اليوم[؟?]?|what(?:'s| is) late today)$/.test(q))return 'late';
   if (!q || q.length > (COUNT_QUESTION.test(q) ? 160 : 60)) return null;
   for (const [k, re] of QUICK) if (re.test(q)) return k;
-  const prompts: [QuickLookup,string][]=[['late','Which jobs are late?'],['parts','Show jobs waiting on parts'],['today','Show my jobs today'],['next','My next job'],['attention','What needs attention?'],['free_tomorrow','Who is free tomorrow?'],['client_requests','How are my requests going?'],['client_visit','When is the technician coming?'],['my_fixes','My fixes']];
+  const prompts: [QuickLookup,string][]=[['next','What is my next job?'],['late','Which jobs are late?'],['parts','Show jobs waiting on parts'],['today','Show my jobs today'],['next','My next job'],['attention','What needs attention?'],['free_tomorrow','Who is free tomorrow?'],['client_requests','How are my requests going?'],['client_visit','When is the technician coming?'],['my_fixes','My fixes']];
   for(const language of LANGUAGES)for(const [kind,prompt] of prompts)if(q===normalizeQuick(choiceWords(language.code)(prompt)))return kind;
   return null;
 }

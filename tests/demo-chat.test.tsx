@@ -26,7 +26,7 @@ describe('demo chat copy', () => {
   it('states that it is a simulation and not WhatsApp', () => {
     expect(DEMO_CHAT_COPY.label).toBe('This is a simulation using sample data. It is not connected to WhatsApp.');
     expect(DEMO_CHAT_COPY.name).toBe('Groundwork Agent');
-    expect(DEMO_CHAT_STARTERS).toHaveLength(3);
+    expect(DEMO_CHAT_STARTERS).toHaveLength(2);
   });
   it('is translated into Arabic with no dashes, and every language file has an entry', () => {
     const ar = read('ar-AE');
@@ -70,24 +70,35 @@ describe('demo chat screen', () => {
     await act(async () => root.render(<DemoChat />));
     return { host, done: async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); } };
   }
-  it('shows the label, header and starter chips, and sends a tapped chip to the real assistant', async () => {
-    api.post.mockResolvedValueOnce({ available: true, reply: 'Two jobs are overdue. Call 050 123 4567.' });
+  it('shows the label, header and starter chips, and sends a tapped chip as the client to the WhatsApp preview', async () => {
+    api.post.mockResolvedValueOnce({ reply: 'What is the problem? Call 050 123 4567.', state: { step: 'problem', site_id: null } })
+      .mockResolvedValueOnce({ reply: 'Shall I send this request to the team?', state: { step: 'confirm' } })
+      .mockResolvedValueOnce({ reply: 'Sent. Your request is with the team, and they will confirm the visit.', state: { step: 'site' }, sent: { id: 's1' } });
     const { host, done } = await mount();
     try {
       expect(host.textContent).toContain(DEMO_CHAT_COPY.label);
       expect(host.textContent).toContain('Groundwork Agent');
       const chip = [...host.querySelectorAll('button')].find(b => b.textContent === DEMO_CHAT_STARTERS[0])!;
       await act(async () => chip.click());
-      expect(api.post.mock.calls[0][0]).toBe('/api/workspaces/ws1/assistant');
-      expect(api.post.mock.calls[0][1].messages.at(-1)).toEqual({ role: 'user', content: DEMO_CHAT_STARTERS[0] });
+      expect(host.textContent).toContain(DEMO_CHAT_COPY.who);
+      expect(api.post.mock.calls[0][0]).toBe('/api/workspaces/ws1/whatsapp-preview');
+      expect(api.post.mock.calls[0][1]).toMatchObject({ text: DEMO_CHAT_STARTERS[0], state: { step: 'site' } });
       expect(host.querySelector('.bubble.out')?.textContent).toContain(DEMO_CHAT_STARTERS[0]);
-      expect(host.querySelector('.bubble.in')?.textContent).toContain('Two jobs are overdue.');
+      expect(host.querySelector('.bubble.in')?.textContent).toContain('What is the problem?');
       expect(host.textContent).not.toMatch(/050/);
+      // The next message carries the state the server gave back; a tapped Yes counts in any language.
+      const input = host.querySelector('.chat-input input') as HTMLInputElement;
+      await act(async () => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!; set.call(input, 'The tap is leaking, tomorrow morning'); input.dispatchEvent(new Event('input', { bubbles: true })); });
+      await act(async () => (host.querySelector('.chat-input') as HTMLFormElement).requestSubmit());
+      expect(api.post.mock.calls[1][1].state).toEqual({ step: 'problem', site_id: null });
+      await act(async () => [...host.querySelectorAll('button')].find(b => b.textContent === DEMO_CHAT_COPY.yes)!.click());
+      expect(api.post.mock.calls[2][1]).toMatchObject({ answer: 'yes', state: { step: 'confirm' } });
+      expect(host.querySelector('.chat-filed a')?.getAttribute('href')).toBe('/work-orders?tab=approve');
     } finally { await done(); }
   });
   it('shows a friendly error with Try again, and retries', async () => {
     api.post.mockReset();
-    api.post.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ available: true, reply: 'Done.' });
+    api.post.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce({ reply: 'Done.', state: { step: 'site' } });
     const { host, done } = await mount();
     try {
       const chip = [...host.querySelectorAll('button')].find(b => b.textContent === DEMO_CHAT_STARTERS[1])!;

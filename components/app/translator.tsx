@@ -73,6 +73,8 @@ export function Translator() {
     const abort = new AbortController();
     let stopped = false, running = false, aiRunning = false;
     const aiQueue = new Set<string>();
+    // Sentences the translation service could not give us. They show in English, never as a lasting "…".
+    const gaveUp = new Set<string>();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const options: MutationObserverInit = { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...TRANSLATION_ATTRIBUTES, 'data-no-translate', 'contenteditable'] };
     const observer = new MutationObserver(() => schedule());
@@ -94,7 +96,8 @@ export function Translator() {
         return;
       }
       const resolved = replaceTranslation(slot.source, cache, demoProof);
-      const translated = resolved === slot.source && translationSource(slot.source) ? '…' : resolved;
+      const waiting = translationSource(slot.source);
+      const translated = resolved === slot.source && waiting && !gaveUp.has(waiting) ? '…' : resolved;
       if (current !== translated) write(slot, translated);
       else slot.applied = current;
       for (const piece of translationPieces(slot.source)) {
@@ -150,7 +153,9 @@ export function Translator() {
     async function ask(strings: string[], cachedOnly: boolean) {
       const response = await fetch('/api/i18n/translate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ lang: language, strings, ...(cachedOnly ? { cached_only: true } : {}) }), signal: abort.signal,
+        body: JSON.stringify({ lang: language, strings, ...(cachedOnly ? { cached_only: true } : {}) }),
+        // A slow translation never holds a sentence as "…": after 10 s it shows as written.
+        signal: typeof AbortSignal.any === 'function' ? AbortSignal.any([abort.signal, AbortSignal.timeout(10_000)]) : abort.signal,
       });
       if (!response.ok || stopped) return;
       const result = await response.json();
@@ -185,6 +190,8 @@ export function Translator() {
           const strings = [...aiQueue].slice(0, 200);
           for (const source of strings) aiQueue.delete(source);
           try { await ask(strings, false); } catch { /* Keep English when offline or when translation is unavailable. */ }
+          for (const source of strings) if (!Object.hasOwn(cache, source)) gaveUp.add(source);
+          if (strings.some(source => gaveUp.has(source)) && !stopped) scan();
         }
       } finally { aiRunning = false; }
     }

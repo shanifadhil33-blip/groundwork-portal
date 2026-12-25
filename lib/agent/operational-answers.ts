@@ -8,7 +8,8 @@ import { assistantWeek } from '../services/assistant-reads';
 import { formatInLang } from '../date-lang';
 import { statusLabels } from '../ui/work-orders';
 import { isDemoWorkspace, localizedJobTitle } from './demo-titles';
-import { jobLine } from './job-line';
+import { jobLine, seeAllLate } from './job-line';
+export { seeAllLate };
 export type OperationalIntent='overdue'|'attention'|'week'|'workload';
 const normalize=(q:string)=>q.toLowerCase().replace(/[’]/g,"'").replace(/[?.!؟]+$/u,'').trim();
 const prompts:Record<Exclude<OperationalIntent,'workload'>,string>={overdue:'Which work orders are overdue and who should I chase first? Explain briefly.',attention:'What is the most important thing I need to do today?',week:'Summarize this week for my team in two sentences.'};
@@ -16,7 +17,7 @@ const prompts:Record<Exclude<OperationalIntent,'workload'>,string>={overdue:'Whi
 export function operationalIntent(question:string):OperationalIntent|null {
  const q=normalize(question);
  for(const lang of LANGUAGES)for(const [kind,prompt] of Object.entries(prompts))if(q===normalize(choiceWords(lang.code)(prompt)))return kind as OperationalIntent;
- if(/^(?:which (?:work orders|jobs) are (?:overdue|late)(?: and who should i chase first)?|(?:show|list) (?:overdue|late) (?:jobs|work orders))(?:[?.!]? explain briefly)?$/.test(q))return 'overdue';
+ if(/^(?:(?:which|what) (?:work orders|jobs) are (?:overdue|late)(?: today| now| right now)?(?: and who should i chase first)?|(?:show|list)(?: me)?(?: the)? (?:overdue|late) (?:jobs|work orders)(?: today)?|(?:what(?:'s| is)|anything) (?:late|overdue)(?: today)?|(?:late|overdue) jobs(?: today)?|how many jobs are (?:late|overdue)(?: today)?)(?:[?.!]? explain briefly)?$/.test(q))return 'overdue';
  if(/^(?:what needs (?:my )?attention today|what(?:'s| is) (?:the )?(?:most important|top priority|most urgent)(?: thing)?(?: i (?:need to|should|must))? (?:do )?today|what should i do today|وش أهم شي لازم أسويه اليوم|شو أهم شي لازم أسويه اليوم)$/.test(q))return 'attention';
  if(/^(?:summari[sz]e this week(?: for my team)?(?: in two sentences)?|(?:give me )?(?:a )?(?:team )?week(?:ly)? summary|لخص هالأسبوع للفريق(?: بجملتين)?|لخص هذا الأسبوع(?: لفريقي)?(?: بجملتين)?)$/.test(q))return 'week';
  return nativeOperationalIntent(question);
@@ -28,6 +29,7 @@ export const chaseOrder=(a:any,b:any)=>(rank[a.priority]??4)-(rank[b.priority]??
 export function jobBlock(j:{number:number|string;title:string;site?:string|null;assignee:string|null;priority:string;due:string},t:(key:string)=>string,lang?:string|null){
  return jobLine(j.number,j.title,[j.site,j.priority,j.assignee?`${t('Assigned to')}: ${j.assignee}`:t('No technician yet'),`${t('Due')}: ${j.due}`],lang);
 }
+/** The link under a short late list. The Agent panel turns it into a link to Jobs filtered to late. */
 /** Opening lines, then one line per job. No blank lines, so no line in a reply is ever repeated. */
 export const stack=(opening:string[],jobs:string[])=>[...opening,...jobs].filter(Boolean).join('\n');
 export async function operationalAnswer(user:string,ws:string,kind:OperationalIntent,language?:string|null):Promise<string> {
@@ -42,7 +44,7 @@ export async function operationalAnswer(user:string,ws:string,kind:OperationalIn
   return `${fill('This week: {new} new jobs and {done} completed jobs.',counts)} ${fill('Still open: {open}, including {late} overdue.',counts)}`;
  }
  // Query the highest priority overdue slice first; break ties by the oldest deadline in the slice.
- const late=await listWorkOrders(user,ws,new URLSearchParams({overdue:'true',sort:'priority',dir:'desc',pageSize:'6'}));
+ const late=await listWorkOrders(user,ws,new URLSearchParams({overdue:'true',sort:'priority',dir:'desc',pageSize:'3'}));
  const jobs=[...late.data].sort(chaseOrder);
  const date=(d:string)=>formatInLang(new Date(`${d}T12:00:00Z`),{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'},lang,lang);
  const demo=lang.startsWith('en')?false:await isDemoWorkspace(user,ws);
@@ -51,7 +53,8 @@ export async function operationalAnswer(user:string,ws:string,kind:OperationalIn
  const head=`${t('Late jobs')}: ${late.total}.`;
  const first=jobs[0];
  const chase=first?`${t(first.assignee_name?'Chase first':'Assign an owner first')}: ${first.assignee_name||`Job #${first.order_number}`}. ${t('Highest priority first, then oldest deadline')}.`:'';
- if(kind==='overdue')return stack([head,chase],jobs.map(job));
+ // Dec 7: one line with the count (the same rule as Home), at most three jobs, then a link to all of them on Jobs.
+ if(kind==='overdue')return stack([head],[...jobs.slice(0,3).map(job),...(late.total>3?[seeAllLate(t)]:[])]);
  const [attention,today]=await Promise.all([needsAttention(user,ws),listWorkOrders(user,ws,new URLSearchParams({today:'true',active:'true',pageSize:'3',sort:'scheduled_for',dir:'asc'}))]);
  return [stack([head,chase],jobs.slice(0,3).map(job)),`${t('Today')}: ${today.total}.`,...today.data.map(j=>jobLine(j.order_number,title(j),[j.site_name,t(statusLabels[j.status]??j.status)],lang)),`${t('Suggested jobs')}: ${attention.suggested_jobs}. ${t('Unread messages')}: ${attention.unread_messages}. ${t('Unread updates')}: ${attention.unread_notifications}.`].filter(Boolean).join('\n');
 }

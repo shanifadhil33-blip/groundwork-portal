@@ -54,7 +54,7 @@ it('technician cannot note a job assigned to another man',async()=>{
 it('two matching jobs ask one short question through ask_choice without saving',async()=>{
  const a=await job(),b=await job('Clinic tap');turn('add_comment',{work_order_id:a.id,body:'Cleaned the drain'});
  const r=await ask(ids.ravi,'save this at the clinic');
- expect(r.reply).toBe('Which job do you mean?');expect(r.choices).toEqual([`Job #${a.order_number} ${a.title}`.slice(0,30),`Job #${b.order_number} ${b.title}`.slice(0,30)]);
+ expect(r.reply).toBe('Which job do you mean?');expect(r.choices).toEqual([`Job #${a.order_number} ${a.title}, Marina Exchange`,`Job #${b.order_number} ${b.title}, Marina Exchange`]);
  expect(await notes(a.id)).toEqual([]);expect(await notes(b.id)).toEqual([]);
 });
 it('no matching job asks for a choice and saves nothing',async()=>{

@@ -7,6 +7,7 @@ import { listWorkOrders } from '../services/work-orders';
 import { statusLabels } from '../ui/work-orders';
 import { isDemoWorkspace, localizedJobTitle } from './demo-titles';
 import { distinct, jobLine } from './job-line';
+import { seeAllLate } from './job-line';
 
 /** Fixed file words around data. Never send names, job titles or site names for translation. */
 export async function localizedDataAnswer(c: AgentContext, question: string, who: { language?: string | null; timezone?: string; tomorrow?: string; role?: string }): Promise<string | undefined> {
@@ -35,15 +36,18 @@ export async function localizedDataAnswer(c: AgentContext, question: string, who
  }
  if(kind==='late'||kind==='parts'||kind==='client_requests'||kind==='client_visit'){
   const key=kind==='late'?'Late jobs':kind==='parts'?'Waiting for parts':kind==='client_requests'?'Open requests':'Visit';
-  const r=await read('list_work_orders',{...(kind==='late'?{overdue:true}:{status:kind==='parts'?['waiting_on_parts']:kind==='client_visit'?['scheduled','in_progress']:['open','scheduled','in_progress','waiting_on_parts']}),sort:kind==='late'?'due_on':'scheduled_for',dir:'asc',pageSize:6});
+  const r=await read('list_work_orders',{...(kind==='late'?{overdue:true}:{status:kind==='parts'?['waiting_on_parts']:kind==='client_visit'?['scheduled','in_progress']:['open','scheduled','in_progress','waiting_on_parts']}),sort:kind==='late'?'due_on':'scheduled_for',dir:'asc',pageSize:kind==='late'?3:6});
   if(!r)return undefined;
   const waiting=kind==='client_requests'?await read('list_suggestions'):null;
+  // Late work: the count, at most three jobs and a link to all of them (Dec 7: six rows was a wall of text).
+  if(kind==='late')return [rows(key,r),...((r.total??0)>3?[seeAllLate(t)]:[])].join('\n');
   return rows(key,r)+(waiting?'\n'+field('Suggested jobs',(waiting.data??[]).filter((s:any)=>s.status==='pending').length):'');
  }
  if(kind==='today'||kind==='next'){
   const r=await read('my_day');if(!r)return undefined;
   const jobs=kind==='next'?[(r.today??[]).find((j:any)=>!['done','cancelled'].includes(j.status))??r.next?.[0]].filter(Boolean):r.today??[];
-  return [field(kind==='next'?'Visit':'Today',jobs.length),...jobs.slice(0,6).map(job),field('Late jobs',r.late?.length??0),...(r.late??[]).slice(0,3).map(job),...(kind==='next'?[]:[field('Done',r.done??0)])].join('\n');
+  if(kind==='next')return jobs.length?[t('Next job'),...jobs.map(job)].join('\n'):t('You have no more jobs booked.');
+  return [field('Today',jobs.length),...jobs.slice(0,6).map(job),field('Late jobs',r.late?.length??0),...(r.late??[]).slice(0,3).map(job),field('Done',r.done??0)].join('\n');
  }
  if(kind==='job'){
   const r=await read('get_work_order_by_number',{number:detectIntent(question).number});

@@ -16,3 +16,6 @@ export function jobLine(number: number | string, title: string, facts: unknown[]
 }
 /** The same text once only, first place kept, for lists of free text such as notification messages. */
 export const distinct = (lines: string[]) => [...new Set(lines.map(oneLine).filter(Boolean))];
+
+/** The link under a short late jobs answer that opens Jobs filtered to late ones. */
+export const seeAllLate = (t: (key: string) => string) => `[${t('See all late jobs')}](/work-orders?overdue=true)`;

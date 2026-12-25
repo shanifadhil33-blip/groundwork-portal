@@ -86,7 +86,7 @@ it('formats client model replies and staff replies using their audience labels',
 it('asks one short question with tap answers instead of guessing, and writes nothing',async()=>{
  state.turn.mockResolvedValue({calls:[{id:'1',name:'ask_choice',args:{question:'Save this as the job report for Villa 12?',options:['Yes','Change']}}]});
  const r:any=await assistant(user,ws,{messages:[{role:'user',content:'save this'}]});
- expect(r.reply).toBe('Save this as the job report for Villa 12?');expect(r.choices).toEqual(['Yes','Change']);expect(r.pending_action).toBeUndefined();expect(state.call).not.toHaveBeenCalled();
+ expect(r.reply).toBe('Save this as the job report for Villa 12?');expect(r.choices).toEqual([]);expect(r.pending_action).toBeUndefined();expect(state.call).not.toHaveBeenCalled();
 });
 it('contract payment shows its knock on effects on the same card, and a supervisor is refused before any card',async()=>{
  state.role='admin';
@@ -135,13 +135,13 @@ it.each([
  ['ar-AE','هل تقصد هذا العمل؟','نعم','تغيير'],
  ['hi','क्या आपका मतलब यह काम है?','हाँ','बदलें'],
  ['ur','کیا آپ کا مطلب یہ کام ہے؟','ہاں','تبدیل کریں'],
-])('asks in %s and uses the shipped Yes and Change labels',async(language,question,yes,change)=>{
+])('asks in %s and never offers Yes and Change as tap answers to a question',async(language,question,yes,change)=>{
  state.language=language;
  state.turn.mockResolvedValue({calls:[{id:'1',name:'ask_choice',args:{question,options:['Yes','Change']}}]});
  const result=await assistant(user,ws,{messages:[{role:'user',content:'save this'}]});
- expect(result).toMatchObject({reply:question,choices:[yes,change],localized:true});
+ expect(result).toMatchObject({reply:question,choices:[],localized:true});
  expect(state.turn).toHaveBeenCalledOnce();
- expect(state.turn.mock.calls[0][2]).toContain(JSON.stringify([yes,change]));
+ expect(state.turn.mock.calls[0][2]).not.toContain(JSON.stringify([yes,change]));
  expect(state.call).not.toHaveBeenCalled();expect(state.actions.size).toBe(0);
 });
 it.each([
@@ -151,13 +151,13 @@ it.each([
 ])('falls back in %s when the provider returns an English question',async(language,reply,yes,change)=>{
  state.language=language;
  state.turn.mockResolvedValue({calls:[{id:'1',name:'ask_choice',args:{question:'Save this as the job report?',options:['Yes','Change']}}]});
- expect(await assistant(user,ws,{messages:[{role:'user',content:'save this'}]})).toMatchObject({reply,choices:[yes,change]});
+ expect(await assistant(user,ws,{messages:[{role:'user',content:'save this'}]})).toMatchObject({reply,choices:[]});
  expect(state.turn).toHaveBeenCalledOnce();expect(state.call).not.toHaveBeenCalled();expect(state.actions.size).toBe(0);
 });
 it('preserves localized job choices with names and numbers',async()=>{
  state.language='hi';
  state.turn.mockResolvedValue({calls:[{id:'1',name:'ask_choice',args:{question:'कौन सा काम?',options:['WO 58 Ravi','WO 59 Imran','बदलें']}}]});
- expect(await assistant(user,ws,{messages:[{role:'user',content:'save this'}]})).toMatchObject({reply:'कौन सा काम?',choices:['Job #58 Ravi','Job #59 Imran','बदलें']});
+ expect(await assistant(user,ws,{messages:[{role:'user',content:'save this'}]})).toMatchObject({reply:'कौन सा काम?',choices:['Job #58 Ravi','Job #59 Imran']});
  expect(state.call).not.toHaveBeenCalled();expect(state.actions.size).toBe(0);
 });
 
