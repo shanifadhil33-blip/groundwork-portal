@@ -14,27 +14,27 @@ Recovered 269 translations from static repository tables, local Git history, and
 
 | Language | Sources | Saved refills | Usable | Missing | Pending | Wrong script | Unchanged English | Invalid |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ar-AE | 3127 | 6 | 2111 | 0 | 1015 | 1 | 0 | 0 |
-| ne | 3127 | 7 | 1606 | 0 | 1520 | 1 | 0 | 0 |
-| hi | 3127 | 5 | 1621 | 0 | 1505 | 1 | 0 | 0 |
-| ur | 3127 | 7 | 1606 | 0 | 1520 | 1 | 0 | 0 |
-| bn | 3127 | 6 | 1622 | 0 | 1504 | 1 | 0 | 0 |
-| ml | 3127 | 19 | 1590 | 0 | 1536 | 1 | 0 | 0 |
-| ta | 3127 | 6 | 1621 | 0 | 1504 | 2 | 0 | 0 |
-| ps | 3127 | 6 | 1604 | 0 | 1522 | 1 | 0 | 0 |
-| fa-AF | 3127 | 15 | 1590 | 0 | 1536 | 1 | 0 | 0 |
-| fa-IR | 3127 | 3 | 1602 | 0 | 1524 | 1 | 0 | 0 |
-| fil | 3127 | 8 | 1589 | 0 | 1536 | 2 | 0 | 0 |
-| zh-CN | 3127 | 19 | 1576 | 0 | 1550 | 1 | 0 | 0 |
-| sw-KE | 3127 | 18 | 1575 | 0 | 1551 | 1 | 0 | 0 |
-| am | 3127 | 18 | 1575 | 0 | 1551 | 1 | 0 | 0 |
-| ti | 3127 | 18 | 1592 | 0 | 1533 | 2 | 0 | 0 |
-| so | 3127 | 18 | 1590 | 0 | 1535 | 1 | 1 | 0 |
-| yo | 3127 | 18 | 1573 | 0 | 1553 | 1 | 0 | 0 |
-| ha | 3127 | 18 | 1591 | 0 | 1535 | 1 | 0 | 0 |
-| ig | 3127 | 18 | 1586 | 0 | 1540 | 1 | 0 | 0 |
-| lg | 3127 | 18 | 1573 | 0 | 1551 | 3 | 0 | 0 |
-| tw | 3127 | 18 | 1584 | 0 | 1542 | 1 | 0 | 0 |
+| ar-AE | 3136 | 6 | 2120 | 0 | 1015 | 1 | 0 | 0 |
+| ne | 3136 | 7 | 1606 | 0 | 1529 | 1 | 0 | 0 |
+| hi | 3136 | 5 | 1621 | 0 | 1514 | 1 | 0 | 0 |
+| ur | 3136 | 7 | 1606 | 0 | 1529 | 1 | 0 | 0 |
+| bn | 3136 | 6 | 1622 | 0 | 1513 | 1 | 0 | 0 |
+| ml | 3136 | 19 | 1590 | 0 | 1545 | 1 | 0 | 0 |
+| ta | 3136 | 6 | 1621 | 0 | 1513 | 2 | 0 | 0 |
+| ps | 3136 | 6 | 1604 | 0 | 1531 | 1 | 0 | 0 |
+| fa-AF | 3136 | 15 | 1590 | 0 | 1545 | 1 | 0 | 0 |
+| fa-IR | 3136 | 3 | 1602 | 0 | 1533 | 1 | 0 | 0 |
+| fil | 3136 | 8 | 1589 | 0 | 1545 | 2 | 0 | 0 |
+| zh-CN | 3136 | 19 | 1576 | 0 | 1559 | 1 | 0 | 0 |
+| sw-KE | 3136 | 18 | 1575 | 0 | 1560 | 1 | 0 | 0 |
+| am | 3136 | 18 | 1575 | 0 | 1560 | 1 | 0 | 0 |
+| ti | 3136 | 18 | 1592 | 0 | 1542 | 2 | 0 | 0 |
+| so | 3136 | 18 | 1590 | 0 | 1544 | 1 | 1 | 0 |
+| yo | 3136 | 18 | 1573 | 0 | 1562 | 1 | 0 | 0 |
+| ha | 3136 | 18 | 1591 | 0 | 1544 | 1 | 0 | 0 |
+| ig | 3136 | 18 | 1586 | 0 | 1549 | 1 | 0 | 0 |
+| lg | 3136 | 18 | 1573 | 0 | 1560 | 3 | 0 | 0 |
+| tw | 3136 | 18 | 1584 | 0 | 1551 | 1 | 0 | 0 |
 
 ## Existing values needing review
 
@@ -236,6 +236,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Building name or number" — All
 - "Building name or number, and office or unit." — All
 - "By continuing, you agree to the" — All
+- "Call 999 for police, 998 for an ambulance or 997 for civil defence now. Groundwork does not replace emergency services." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Calls you" — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Cancel Job #{value1} {value2}?" — All
 - "Cancel edits" — All
@@ -526,6 +527,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "I could not do that right now, so nothing was changed. Try again in a minute." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "I could not find that person on your team." — fa-AF, fa-IR
 - "I have a sign in code" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "I will let the supervisor decide whether to cancel the emergency job. I sent him your message." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "I will not remember that. It was a one time change." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Import again anyway" — All
 - "Import completed" — All
@@ -928,6 +930,10 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Runs the company and can choose its roles." — All
 - "Runs the company. Sees everything, approves the day plan, sets up the company." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "SEC06 seals channel phone numbers, message text and voice notes before storage using AES 256 GCM and a server secret. Sign in codes are hashed. This does not encrypt every field. Names, profile phone numbers, job text, photos and browser voice transcripts can still be stored as ordinary database fields. Access checks protect them. Photos have location and camera details removed before upload." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Safety first: do not touch it. Turn off the breaker if it is safe, and keep people away." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Safety first: do not use switches or flames, open the windows, leave the area and call 997 if the smell is strong." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Safety first: leave the area now and call 997. Do not try to fight a large fire." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Safety first: turn off the main water valve if it is safe, and keep away from water near sockets or power." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Said no" — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Same as the owner, except closing the company." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Same as workspace" — All
@@ -1097,6 +1103,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Tap the microphone and speak" — All
 - "Team only" — All
 - "Technicians change the status of their own jobs and add notes. A supervisor makes other changes." — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "Tell me the site or job number to prepare the job card." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Tell me up to eight area names." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Tell me what is happening in your home." — ne, hi, ur, ml, ps, fa-IR, fil, zh-CN, sw-KE, am, yo, lg
 - "Tell me your answers" — All
@@ -1124,6 +1131,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "The contract is finished. Past jobs stay covered by contract." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The demo is back to how it started." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The demo uses made up data in a private copy for each visitor. It is deleted within a day, usually after 6 hours." — All
+- "The emergency alert was sent to the supervisors and admins." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The first 50 excluded rows are shown. Download the error report for every excluded row." — All
 - "The full price depends on what the technician finds. He will tell you before any extra work." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "The job goes back to how it was before." — All
@@ -1502,6 +1510,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "Your team’s updates will appear here." — All
 - "Your unsaved draft was restored." — All
 - "Your unsaved edits will be lost." — All
+- "Your urgent request was sent to the supervisor." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Your usual start is coming up." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Your visit has moved. The technician and supervisors have been notified." — All
 - "Your work is saved on this phone" — All

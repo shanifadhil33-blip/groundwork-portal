@@ -1,7 +1,7 @@
 'use client';
 import { useContext, useEffect, useState } from 'react';
 import { DEFAULT_LANGUAGE, LANGUAGES, isRtl } from '../../lib/languages';
-import { isEnglish, languageFileUrl, mergeLanguageFile, readTranslationCache, replaceTranslation, translationPieces, translationSource, TRANSLATION_ATTRIBUTES, TRANSLATION_SKIP } from '../../lib/i18n';
+import { inReaderScript, isEnglish, languageFileUrl, mergeLanguageFile, readTranslationCache, replaceTranslation, translationPieces, translationSource, TRANSLATION_ATTRIBUTES, TRANSLATION_SKIP } from '../../lib/i18n';
 import { useResource } from './resource';
 import { historyTemplates } from '../../lib/ui/job-history';
 import { notificationTemplates } from '../../lib/ui/notifications';
@@ -114,9 +114,13 @@ export function Translator() {
         if (current === slot.applied && current !== slot.source) write(slot, slot.source);
         return;
       }
+      // Words already in the reader's script (a date from Intl, a value the client typed) show as they are, never "…".
+      if (inReaderScript(slot.source, language)) { if (current !== slot.source) write(slot, slot.source); else slot.applied = current; return; }
       const resolved = replaceTranslation(slot.source, cache, demoProof);
       const waiting = translationSource(slot.source);
-      const translated = resolved === slot.source && waiting && !gaveUp.has(waiting) ? '…' : resolved;
+      // An Agent reply never shows "…": until its translation arrives it shows the words as written.
+      const chat = !slot.attribute && !!(slot.node.parentElement ?? null)?.closest('.assistant-chat');
+      const translated = resolved === slot.source && waiting && !gaveUp.has(waiting) && !chat ? '…' : resolved;
       if (current !== translated) write(slot, translated);
       else slot.applied = current;
       for (const piece of translationPieces(slot.source)) {
