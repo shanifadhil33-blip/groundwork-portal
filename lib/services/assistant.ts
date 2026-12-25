@@ -37,6 +37,7 @@ export function unansweredAsk(q:string){if(assignmentIntent(q))return true;if(/\
 import { listContactNames } from './contact-names';
 import { explicitClientComment } from '../ui/comments';
 import { z } from 'zod';
+import { actionSummaryAr,recordSummaryAr,paymentNotesAr,whyNoteAr,MEMORY_EFFECT_AR } from '../ui/action-card-ar';
 import { offSpan,actionSummary,actionResult,plainAssistantReply,withCurrency,audienceStatusReply,recordResult,recordSummary,recordTools } from '../ui/assistant-replies';
 import { asAgent,withSystem } from '../db';
 import type { RefusalOffer } from '../ui/agent-offers';
@@ -386,7 +387,10 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
     if(unavailable)return {available:true,reply:unavailable,localized:true};
     const record=recordTools.includes(call.name)?await inWorkspace(user,ws,x=>recordTarget(x,ws,call.name,args)):null;
     if(call.name==='answer_quote'&&order){(args as any).amount=Number((order as any).quote_amount);(args as any).updated_at=new Date((order as any).updated_at).toISOString();}
-    const summary=record?recordSummary(call.name,args as Record<string,any>,record):audienceStatusReply(actionSummary(call.name,args,order,target?.label,target?.timezone),role==='client');
+    // Arabic readers get every card line, note and the Why text in Arabic, from fixed words (sample job titles as the dashboard shows them).
+    const arabicCard=!!preferences.language?.toLowerCase().startsWith('ar');
+    const cardTitle=arabicCard&&await isDemoWorkspace(user,ws)?(title:string)=>localizedJobTitle(title,preferences.language,true):undefined;
+    const summary=arabicCard?(record?recordSummaryAr(call.name,args as Record<string,any>,record):actionSummaryAr(call.name,args as Record<string,any>,order as any,target?.label,target?.timezone,cardTitle)):record?recordSummary(call.name,args as Record<string,any>,record):audienceStatusReply(actionSummary(call.name,args,order,target?.label,target?.timezone),role==='client');
     // Logging a team note is not consequential: do it straight away (still logged), no confirmation card.
     // Approval mode, enforced here on the server: in Ask before every action, even a team note waits for a card.
     if(call.name==='add_comment'&&((args as any).visibility==='internal'&&['admin','staff','technician'].includes(role)||role==='client')&&mode==='important'){
@@ -403,14 +407,15 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
     // "Ask your supervisor?" card for the same request is clutter, so the model is told to stop instead.
     if(call.name==='ask_supervisor'&&offers.length){history.push({role:'result',name:call.name,result:{content:[{type:'text',text:'The app already shows an Ask button for the right person. Do not ask again. Reply in one short sentence.'}]},id:call.id});continue;}
     // Contract facts go on the card so the admin decides; the agent never decides an over limit or ended contract.
-    const contract=call.name==='set_job_payment'&&(args as any).payment_status==='contract'&&order?await inWorkspace(user,ws,async x=>contractNote(await contractUse(x,(order as any).client_id))):'';
+    const contractFacts=call.name==='set_job_payment'&&(args as any).payment_status==='contract'&&order?await inWorkspace(user,ws,x=>contractUse(x,(order as any).client_id)):null;
+    const contract=contractFacts?contractNote(contractFacts):'';
     const pay=(args as any).payment_status;
-    const knock=call.name==='set_job_payment'?(pay==='contract'?['It leaves the to bill list, so no invoice is made.','It shows as Covered by contract in the history.',contract].filter(Boolean):pay==='paid'?['It leaves the to bill list.','It shows as Paid in the history.']:['It goes back on the to bill list.']).map(l=>`• ${l}`).join('\n'):'';
+    const knock=call.name==='set_job_payment'?(arabicCard?paymentNotesAr(pay,contractFacts as any):pay==='contract'?['It leaves the to bill list, so no invoice is made.','It shows as Covered by contract in the history.',contract].filter(Boolean):pay==='paid'?['It leaves the to bill list.','It shows as Paid in the history.']:['It goes back on the to bill list.']).map(l=>`• ${l}`).join('\n'):'';
     const card=knock?`${summary}\n${knock}`:summary;
     const lastAsk=d.messages.filter(m=>m.role==='user').at(-1)?.content??'';
     // Why: the person's own request plus what the change does, built here so it is always meaningful.
-    const rest=card.split('\n').slice(1).map(l=>l.replace(/^•\s*/,'').trim()).filter(Boolean),effects=MEMORY_EFFECT[call.name]?[MEMORY_EFFECT[call.name]]:rest.length?rest:[card.split('\n')[0]];
-    const why=whyNote(lastAsk,effects);
+    const rest=card.split('\n').slice(1).map(l=>l.replace(/^•\s*/,'').trim()).filter(Boolean),effects=(arabicCard?MEMORY_EFFECT_AR:MEMORY_EFFECT)[call.name]?[(arabicCard?MEMORY_EFFECT_AR:MEMORY_EFFECT)[call.name]]:rest.length?rest:[card.split('\n')[0]];
+    const why=(arabicCard?whyNoteAr:whyNote)(lastAsk,effects);
     const before=record?recordSnapshot(call.name,args as Record<string,any>,record.record):jobSnapshot(order as any);
     const id=await inWorkspace(user,ws,async x=>(await x.db.query('INSERT INTO assistant_actions(workspace_id,user_id,tool,args,summary,why,before) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[ws,user,call.name,JSON.stringify(args),card.slice(0,600),why,JSON.stringify(before)])).rows[0].id);
     return {available:true,pending_action:{id,tool:call.name,args,summary:card,why}};

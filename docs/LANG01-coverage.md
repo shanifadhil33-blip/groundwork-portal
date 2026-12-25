@@ -14,7 +14,7 @@ Recovered 269 translations from static repository tables, local Git history, and
 
 | Language | Sources | Saved refills | Usable | Missing | Pending | Wrong script | Unchanged English | Invalid |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ar-AE | 3136 | 6 | 2120 | 0 | 1015 | 1 | 0 | 0 |
+| ar-AE | 3136 | 6 | 2121 | 0 | 1014 | 1 | 0 | 0 |
 | ne | 3136 | 7 | 1606 | 0 | 1529 | 1 | 0 | 0 |
 | hi | 3136 | 5 | 1621 | 0 | 1514 | 1 | 0 | 0 |
 | ur | 3136 | 7 | 1606 | 0 | 1529 | 1 | 0 | 0 |
@@ -728,7 +728,7 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "No visits today." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "No words yet." — ne, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Nobody on the team has this trade or area yet. Set them on the Team page." — All
-- "Nobody yet" — All
+- "Nobody yet" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Not accepted" — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "Not added" — All
 - "Not allowed" — ml, fa-AF, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
