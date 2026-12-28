@@ -1,6 +1,7 @@
 vi.mock('../lib/services/company-memory',()=>({companyMemoryContext:async()=>[]}));
 import { beforeEach,expect,it,vi } from 'vitest';
 import { actionSummary,plainAssistantReply } from '../lib/ui/assistant-replies';
+import { usableReply } from '../lib/agent/reply-quality';
 const state=vi.hoisted(()=>({turn:vi.fn(),call:vi.fn(),actions:new Map<string,any>(),order:{id:'50000000-0000-4000-8000-000000000058',order_number:58,title:'Test access control reader',status:'scheduled',priority:'normal',timezone:'Asia/Dubai',due_on:'2026-11-10',scheduled_for:'2026-11-08T05:00:00Z'},role:'staff',kind:'manager',language:'en-IN',lengths:new Map<string,string>(),patch:vi.fn()}));
 vi.mock('../lib/db',()=>({withSystem:async(cb:(db:unknown)=>unknown)=>cb({query:async()=>({rows:[]})}),ownerPool:{query:async()=>({rows:[]})},appPool:{query:async()=>({rows:[]})},withUser:async(_u:unknown,cb:(db:unknown)=>unknown)=>cb({query:async()=>({rows:[]})}),asAgent:(_actor:unknown,callback:()=>unknown)=>callback()}));
 vi.mock('../lib/ai',()=>({assistantTurn:state.turn}));
@@ -62,6 +63,50 @@ it.each([
  // Only the picked job is read: no note, no other write.
  expect(state.call.mock.calls.map(c=>[c[1],c[2]])).toEqual([['get_work_order_by_number',{number:15}]]);
  expect(state.turn.mock.calls[0][0].at(-1)).toMatchObject({role:'result',name:'get_work_order_by_number'});
+});
+const AR_ASK='اكتب رسالة اعتذار قصيرة للعميل عن التأخير في المهمة 15',AR_DRAFT='عميلنا العزيز، نعتذر عن التأخير في مهمة #15. نعمل على إنهاء العمل في أقرب وقت.';
+const EN_ASK='Write a short apology message to the client for the delay on job 15',EN_DRAFT='Dear client, we are sorry for the delay on Job #15. We are working to finish it soon.';
+const AR_OPEN='اكتب رسالة اعتذار للعميل عن تأخير إصلاح الباب الدوار',EN_OPEN='Write an apology message to the client for the late shutter repair';
+const EN_CHOICE='Job #15 Repair warehouse roller shutter, Northgate West',AR_CHOICE='مهمة #15 إصلاح الباب المعدني للمستودع، Northgate West';
+const picked=(ask:string,which:string,choice:string)=>[ask,which,choice];
+it.each([
+ ['en-IN','Arabic',[AR_ASK]],['ar-AE','Arabic',[AR_ASK]],['en-IN','English',[EN_ASK]],['ar-AE','English',[EN_ASK]],
+ ['en-IN','Arabic',picked(AR_OPEN,'Which job do you mean?',EN_CHOICE)],['en-IN','Arabic',picked(AR_OPEN,'أي مهمة تقصد؟',AR_CHOICE)],
+ ['ar-AE','Arabic',picked(AR_OPEN,'أي مهمة تقصد؟',AR_CHOICE)],['ar-AE','Arabic',picked(AR_OPEN,'أي مهمة تقصد؟',EN_CHOICE)],
+ ['ar-AE','English',picked(EN_OPEN,'أي مهمة تقصد؟',AR_CHOICE)],['en-IN','English',picked(EN_OPEN,'Which job do you mean?',EN_CHOICE)],
+])('app in %s: a draft asked for in %s is written in that language (%j)',async(language,wanted,chat)=>{
+ state.language=language;const draft=wanted==='Arabic'?AR_DRAFT:EN_DRAFT;
+ const job={id:state.order.id,order_number:15,title:'Repair warehouse roller shutter',site_name:'Northgate West',status:'scheduled'};
+ state.call.mockResolvedValue({content:[{type:'text',text:JSON.stringify(job)}],structuredContent:{result:job}});
+ state.turn.mockResolvedValue({calls:[],text:draft});
+ const result=await assistant(user,ws,{messages:chat.map((content,i)=>({role:i%2?'assistant':'user',content}))});
+ // localized keeps the page from translating the draft into the app language.
+ expect(result).toMatchObject({reply:draft,localized:true});expect(result).not.toHaveProperty('pending_action');
+ const [,declarations,prompt,,replyLanguage]=state.turn.mock.calls[0];
+ expect(prompt).toContain(`Reply in ${wanted}`);expect(prompt).toContain(`Write the drafted message itself in clean, natural ${wanted}`);
+ // The provider check refuses a reply that is not in this language, so it must let this draft through.
+ expect(replyLanguage).toBe(wanted==='Arabic'?'ar-AE':'en-IN');expect(usableReply(draft,replyLanguage)).toBe(true);
+ // No note is offered, written or logged.
+ expect(declarations.map((d:{name:string})=>d.name)).not.toContain('add_comment');expect(state.call.mock.calls.map(c=>c[1])).toEqual(['get_work_order_by_number']);expect(state.actions.size).toBe(0);
+});
+it('asks which job in the app language even when the draft was asked for in Arabic',async()=>{
+ state.turn.mockResolvedValue({calls:[{id:'1',name:'ask_choice',args:{question:'أي مهمة تقصد؟',options:['Job #15 Repair shutter','Job #16 Repair gate']}}]});
+ expect(await assistant(user,ws,{messages:[{role:'user',content:AR_OPEN}]})).toMatchObject({reply:'Which job do you mean?',choices:['Job #15 Repair shutter','Job #16 Repair gate']});
+});
+it('keeps an unproven price out of an Arabic draft with an Arabic line',async()=>{
+ const warning=vi.spyOn(console,'warn').mockImplementation(()=>{});
+ try{state.turn.mockResolvedValue({calls:[],text:'عميلنا العزيز، نعتذر عن التأخير والتكلفة AED 999.00. سنتواصل معك قريباً.'});
+  const result:any=await assistant(user,ws,{messages:[{role:'user',content:AR_ASK}]});expect(result.reply).toBe('لم أجد ذلك في سجلاتك. سنتواصل معك قريباً.');
+ }finally{warning.mockRestore();}
+});
+it('leaves the language of other answers alone',async()=>{
+ state.turn.mockResolvedValue({calls:[],text:'The gate needs a new motor.'});
+ const result=await assistant(user,ws,{messages:[{role:'user',content:'اشرح لي مشكلة البوابة'}]});
+ expect(result).not.toHaveProperty('localized');expect(state.turn.mock.calls[0][4]).toBe('en-IN');expect(state.turn.mock.calls[0][2]).toContain('Reply in English (India)');expect(state.turn.mock.calls[0][2]).not.toContain('drafted message itself');
+});
+it.each(['en-IN','ar-AE'])('still saves an explicit internal note with the app in %s',async language=>{
+ state.language=language;await propose('add_comment',{work_order_id:state.order.id,body:'Call before the visit.',visibility:'internal'},'Add an internal note to WO 58');
+ expect(state.call.mock.calls.map(c=>c[1])).toEqual(['add_comment']);expect(state.call.mock.calls[0][2]).toMatchObject({visibility:'internal'});expect(state.actions.size).toBe(1);
 });
 it('confirms priority with old/new values, then returns a concrete linked result exactly once',async()=>{
  const proposal=await propose('set_priority',{id:state.order.id,priority:'high',updated_at:'2026-10-11T00:00:00Z'});const pending='pending_action' in proposal?proposal.pending_action:null;expect(pending?.summary).toContain('Normal → High');expect(state.call).not.toHaveBeenCalled();

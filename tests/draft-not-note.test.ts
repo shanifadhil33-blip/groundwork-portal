@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { draftOnly } from '../lib/ui/comments';
+import { draftOnly, draftRequest } from '../lib/ui/comments';
+import { draftLanguage } from '../lib/agent/draft-language';
 const ask = (content: string) => draftOnly([{ role: 'user', content }]);
 
 it.each([
@@ -17,3 +18,15 @@ it('follows the draft through a question about which job, and stops when the per
   expect(chat('Dear Faisal, we are sorry for the delay.', 'Save it as a note on job 12')).toBe(false);
   expect(chat('Should I save this as a note on the job?', 'Yes')).toBe(false);
 });
+it('takes the words of the earlier request, not of the picked job, even when the job title sounds like a draft', () => {
+  const ask = 'اكتب رسالة اعتذار للعميل';
+  for (const choice of ['Job #15 Repair the pump', 'مهمة #15 إصلاح المضخة', 'Job #16 Fix draft excluder']) expect(draftRequest([{ role: 'user', content: ask }, { role: 'assistant', content: 'Which job do you mean?' }, { role: 'user', content: choice }])).toBe(ask);
+  expect(draftRequest([{ role: 'user', content: 'Add an internal note to job 15' }])).toBeNull();
+});
+it.each([
+  ['اكتب رسالة اعتذار للعميل عن المهمة 15', 'en-IN', 'ar-AE'], ['اكتب رسالة اعتذار للعميل عن المهمة 15', 'ar-AE', 'ar-AE'], ['اكتب رسالة اعتذار للعميل', 'hi', 'ar-AE'],
+  ['اكتب رسالة إلى Northgate West Roller Shutter Company', 'en-IN', 'ar-AE'],
+  ['Write an apology to the client for job 15', 'en-US', 'en-US'], ['Write an apology to the client for job 15', 'ar-AE', 'en-IN'], ['Write an apology message to محمد for job 15', 'en-IN', 'en-IN'],
+  ['Write an apology to the client in Arabic', 'en-IN', 'ar-AE'], ['Write an apology to the client in Arabic', 'ar-AE', 'ar-AE'], ['اكتب رسالة اعتذار للعميل بالإنجليزية', 'ar-AE', 'en-IN'],
+  ['Write an apology to the client', 'hi', 'hi'], ['کلائنٹ کے لیے draft لکھیں', 'ur', 'ur'], ['Write an apology to the client', null, null],
+])('draft language of %s with the app in %s is %s', (request, app, expected) => expect(draftLanguage(request, app)).toBe(expected));
