@@ -14,27 +14,27 @@ Recovered 269 translations from static repository tables, local Git history, and
 
 | Language | Sources | Saved refills | Usable | Missing | Pending | Wrong script | Unchanged English | Invalid |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ar-AE | 3165 | 6 | 2163 | 0 | 1001 | 1 | 0 | 0 |
-| ne | 3165 | 7 | 1609 | 0 | 1555 | 1 | 0 | 0 |
-| hi | 3165 | 5 | 1624 | 0 | 1540 | 1 | 0 | 0 |
-| ur | 3165 | 7 | 1609 | 0 | 1555 | 1 | 0 | 0 |
-| bn | 3165 | 6 | 1625 | 0 | 1539 | 1 | 0 | 0 |
-| ml | 3165 | 19 | 1593 | 0 | 1571 | 1 | 0 | 0 |
-| ta | 3165 | 6 | 1624 | 0 | 1539 | 2 | 0 | 0 |
-| ps | 3165 | 6 | 1607 | 0 | 1557 | 1 | 0 | 0 |
-| fa-AF | 3165 | 15 | 1593 | 0 | 1571 | 1 | 0 | 0 |
-| fa-IR | 3165 | 3 | 1605 | 0 | 1559 | 1 | 0 | 0 |
-| fil | 3165 | 8 | 1592 | 0 | 1571 | 2 | 0 | 0 |
-| zh-CN | 3165 | 19 | 1579 | 0 | 1585 | 1 | 0 | 0 |
-| sw-KE | 3165 | 18 | 1578 | 0 | 1586 | 1 | 0 | 0 |
-| am | 3165 | 18 | 1578 | 0 | 1586 | 1 | 0 | 0 |
-| ti | 3165 | 18 | 1595 | 0 | 1568 | 2 | 0 | 0 |
-| so | 3165 | 18 | 1593 | 0 | 1570 | 1 | 1 | 0 |
-| yo | 3165 | 18 | 1576 | 0 | 1588 | 1 | 0 | 0 |
-| ha | 3165 | 18 | 1594 | 0 | 1570 | 1 | 0 | 0 |
-| ig | 3165 | 18 | 1589 | 0 | 1575 | 1 | 0 | 0 |
-| lg | 3165 | 18 | 1576 | 0 | 1586 | 3 | 0 | 0 |
-| tw | 3165 | 18 | 1587 | 0 | 1577 | 1 | 0 | 0 |
+| ar-AE | 3168 | 6 | 2166 | 0 | 1001 | 1 | 0 | 0 |
+| ne | 3168 | 7 | 1609 | 0 | 1558 | 1 | 0 | 0 |
+| hi | 3168 | 5 | 1624 | 0 | 1543 | 1 | 0 | 0 |
+| ur | 3168 | 7 | 1609 | 0 | 1558 | 1 | 0 | 0 |
+| bn | 3168 | 6 | 1625 | 0 | 1542 | 1 | 0 | 0 |
+| ml | 3168 | 19 | 1593 | 0 | 1574 | 1 | 0 | 0 |
+| ta | 3168 | 6 | 1624 | 0 | 1542 | 2 | 0 | 0 |
+| ps | 3168 | 6 | 1607 | 0 | 1560 | 1 | 0 | 0 |
+| fa-AF | 3168 | 15 | 1593 | 0 | 1574 | 1 | 0 | 0 |
+| fa-IR | 3168 | 3 | 1605 | 0 | 1562 | 1 | 0 | 0 |
+| fil | 3168 | 8 | 1592 | 0 | 1574 | 2 | 0 | 0 |
+| zh-CN | 3168 | 19 | 1579 | 0 | 1588 | 1 | 0 | 0 |
+| sw-KE | 3168 | 18 | 1578 | 0 | 1589 | 1 | 0 | 0 |
+| am | 3168 | 18 | 1578 | 0 | 1589 | 1 | 0 | 0 |
+| ti | 3168 | 18 | 1595 | 0 | 1571 | 2 | 0 | 0 |
+| so | 3168 | 18 | 1593 | 0 | 1573 | 1 | 1 | 0 |
+| yo | 3168 | 18 | 1576 | 0 | 1591 | 1 | 0 | 0 |
+| ha | 3168 | 18 | 1594 | 0 | 1573 | 1 | 0 | 0 |
+| ig | 3168 | 18 | 1589 | 0 | 1578 | 1 | 0 | 0 |
+| lg | 3168 | 18 | 1576 | 0 | 1589 | 3 | 0 | 0 |
+| tw | 3168 | 18 | 1587 | 0 | 1580 | 1 | 0 | 0 |
 
 ## Existing values needing review
 
@@ -1230,6 +1230,9 @@ Each key below is missing or explicitly pending in the listed language files. �
 - "This job changed. We loaded the new version." — All
 - "This job has no activity yet, so it can be deleted. This can not be undone." — All
 - "This job is already signed off." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "This job is finished." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "This job is finished. The visit was on {when} with {name}." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
+- "This job is finished. The visit was on {when}." — ne, hi, ur, bn, ml, ta, ps, fa-AF, fa-IR, fil, zh-CN, sw-KE, am, ti, so, yo, ha, ig, lg, tw
 - "This job is view only. An admin can reopen it from its detail page. Comments are still available." — All
 - "This link will stop granting access to" — All
 - "This member" — All

@@ -21,6 +21,7 @@ vi.mock('../lib/agent/tools',async()=>{const {z}=await import('zod');return {cal
  update_work_order_status:{write:true,description:'Status',schema:z.object({id:z.uuid(),status:z.string(),updated_at:z.string()})},
  set_priority:{write:true,description:'Priority',schema:z.object({id:z.uuid(),priority:z.string(),updated_at:z.string()})},
  add_comment:{write:true,description:'Comment',schema:z.object({work_order_id:z.uuid(),body:z.string(),visibility:z.enum(['internal','client']).default('internal')})},
+ get_work_order_by_number:{write:false,description:'Job by number',schema:z.object({number:z.number()})},
  list_work_orders:{write:false,description:'Jobs',schema:z.object({})},
  ask_choice:{write:false,description:'Ask',schema:z.object({question:z.string(),options:z.array(z.string())})},
  set_job_payment:{write:true,description:'Pay',schema:z.object({id:z.uuid(),payment_status:z.string()})},
@@ -44,9 +45,23 @@ it.each(['Write an apology message to the client for WO 58','اكتب رسالة
  const draft='Dear Faisal, we are sorry for the delay with your access reader. The technician will visit tomorrow.';
  state.turn.mockResolvedValueOnce({calls:[{id:'1',name:'add_comment',args:{work_order_id:state.order.id,body:draft,visibility:'internal'}}],text:''}).mockResolvedValueOnce({calls:[],text:draft});
  const result=await assistant(user,ws,{messages:[{role:'user',content:text}]});
- expect('reply' in result?result.reply:'').toBe(draft);expect(result).not.toHaveProperty('pending_action');expect(state.call).not.toHaveBeenCalled();expect(state.actions.size).toBe(0);
+ expect('reply' in result?result.reply:'').toBe(draft);expect(result).not.toHaveProperty('pending_action');expect(state.call.mock.calls.map(c=>c[1])).toEqual(['get_work_order_by_number']);expect(state.actions.size).toBe(0);
  // The model is not even offered the note tool for a draft.
  expect(state.turn.mock.calls[0][1].map((d:{name:string})=>d.name)).not.toContain('add_comment');
+});
+it.each([
+ ['en-IN','Write an apology message to the client for the delay on the Repair warehouse roller shutter job','Which job do you mean?','Job #15 Repair warehouse roller shutter, Northgate West','Dear client, we are sorry for the delay on Job #15 Repair warehouse roller shutter at Northgate West. We are working to resolve this as quickly as possible and appreciate your patience.'],
+ ['ar-AE','اكتب رسالة اعتذار للعميل عن تأخير إصلاح الباب الدوار','أي مهمة تقصد؟','مهمة #15 إصلاح الباب المعدني للمستودع، Northgate West','عميلنا العزيز، نعتذر عن التأخير في مهمة #15. نعمل على إنهاء العمل في أقرب وقت.'],
+])('a draft keeps its opening line after the person picks the job (%s)',async(language,ask,which,choice,draft)=>{
+ state.language=language;
+ const job={id:state.order.id,order_number:15,title:'Repair warehouse roller shutter',site_name:'Northgate West',status:'scheduled'};
+ state.call.mockResolvedValue({content:[{type:'text',text:JSON.stringify(job)}],structuredContent:{result:job}});
+ state.turn.mockResolvedValue({calls:[],text:draft});
+ const result=await assistant(user,ws,{messages:[{role:'user',content:ask},{role:'assistant',content:which},{role:'user',content:choice}]});
+ expect('reply' in result?result.reply:'').toBe(draft);expect(result).not.toHaveProperty('pending_action');expect(state.actions.size).toBe(0);
+ // Only the picked job is read: no note, no other write.
+ expect(state.call.mock.calls.map(c=>[c[1],c[2]])).toEqual([['get_work_order_by_number',{number:15}]]);
+ expect(state.turn.mock.calls[0][0].at(-1)).toMatchObject({role:'result',name:'get_work_order_by_number'});
 });
 it('confirms priority with old/new values, then returns a concrete linked result exactly once',async()=>{
  const proposal=await propose('set_priority',{id:state.order.id,priority:'high',updated_at:'2026-10-11T00:00:00Z'});const pending='pending_action' in proposal?proposal.pending_action:null;expect(pending?.summary).toContain('Normal → High');expect(state.call).not.toHaveBeenCalled();
