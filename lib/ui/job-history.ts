@@ -29,11 +29,12 @@ export function historyEventTemplates(event: Detail['timeline'][number], actor: 
  const job=title||event.work_order_title||'';
  const values={name:actor,job};
  const make=(key:string,extra:Record<string,string>={},translated:string[]=[]):NotificationTemplate=>({key,values:{...values,...extra},translatedValues:[...(historyActor(actor).translatedValues??[]),...translated]});
+ const named=(message:NotificationTemplate):NotificationTemplate=>job&&message.values.job!==undefined?{...message,values:{...message.values,job},translatedValues:message.translatedValues?.filter(value=>value!=='job')}:message;
  // Preserve client visit/photo notices supplied by the service. Generic updates
  // get the same specific, translated history as the other roles below.
- if(client&&event.message_template&&event.message_template.key!==notificationTemplates.client_update)return [event.message_template];
+ if(client&&event.message_template&&event.message_template.key!==notificationTemplates.client_update)return [named(event.message_template)];
  const price=priceChangeEventTemplate(event,actor,title);
- if(price)return [{...price,translatedValues:[...(price.translatedValues??[]),...(historyActor(actor).translatedValues??[])]}];
+ if(price)return [{...named(price),translatedValues:[...(price.translatedValues??[]),...(historyActor(actor).translatedValues??[])]}];
  const details=event.details;
  const to=details?.to_status??event.to_status,from=details?.from_status??event.from_status;
  const statuses=client?clientStatusLabels:statusLabels;

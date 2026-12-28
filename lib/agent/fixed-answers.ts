@@ -19,13 +19,18 @@ const clean = (q: string) => q.toLowerCase().replace(/[’‘]/g, "'").replace(/
 const ARABIC_WORDS: Record<string, string> = {
   'إضاءة': 'light', 'اضاءة': 'light', 'الإضاءة': 'light', 'ضوء': 'light', 'إنارة': 'light', 'الإنارة': 'light', 'انارة': 'light', 'الانارة': 'light', 'أضواء': 'light', 'الأضواء': 'light', 'اضواء': 'light', 'مصباح': 'light', 'المصباح': 'light', 'لمبة': 'light', 'اللمبة': 'light', 'لوبي': 'lobby', 'اللوبي': 'lobby', 'ردهة': 'lobby', 'الردهة': 'lobby', 'المدخل': 'lobby',
   'تبريد': 'cooling', 'التبريد': 'cooling', 'تكييف': 'cooling', 'التكييف': 'cooling', 'مكيف': 'cooling', 'المكيف': 'cooling', 'تهوية': 'ventilation', 'التهوية': 'ventilation',
-  'سطح': 'rooftop', 'السطح': 'rooftop', 'صنبور': 'tap', 'الصنبور': 'tap', 'حنفية': 'tap', 'باب': 'door', 'الباب': 'door', 'مضخة': 'pump', 'المضخة': 'pump', 'مياه': 'water', 'الماء': 'water',
+  'سطح': 'rooftop', 'السطح': 'rooftop', 'صنبور': 'tap', 'الصنبور': 'tap', 'حنفية': 'tap', 'باب': 'door', 'الباب': 'door', 'مضخة': 'pump', 'المضخة': 'pump', 'ماطور': 'pump', 'الماطور': 'pump', 'مياه': 'water', 'المياه': 'water', 'ماء': 'water', 'الماء': 'water',
+  'شتر': 'shutter', 'الشتر': 'shutter', 'رول': 'shutter', 'الرول': 'shutter',
   'تصريف': 'drainage', 'الصرف': 'drainage', 'درابزين': 'handrail', 'سقف': 'ceiling', 'بلاطة': 'tile', 'قارئ': 'reader', 'طوارئ': 'emergency', 'الطوارئ': 'emergency', 'عتبة': 'threshold',
 };
 const STOP = new Set(['the', 'a', 'an', 'job', 'jobs', 'work', 'order', 'request', 'task', 'for', 'my', 'our', 'on', 'at', 'in', 'of', 'to', 'مهمة', 'المهمة', 'طلب', 'عمل', 'في', 'من', 'على', 'إلى', 'الى']);
+// A roller shutter is named with two words in Arabic (الباب الدوار, الباب المتحرك, باب الرول), read together as one.
+const SHUTTER = '(?:[وبل]?ال|لل|[وبل])?باب (?:ال)?(?:دوّ?ار|متحرّ?ك|رول)(?!\\p{L})';
+const TOKENS = new RegExp(`(?<!\\p{L})${SHUTTER}|[\\p{L}\\p{N}]+`, 'gu');
+const english = (w: string) => w.includes(' ') ? 'shutter' : ARABIC_WORDS[w] ?? ARABIC_WORDS[w.replace(/^(?:لل|ل|ب|و)/u, '')] ?? w;
 /** Each word as the English word it is saved with, and as typed (an Arabic word also matches the shipped Arabic title). */
 function pairs(text: string) {
-  return clean(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(w => [ARABIC_WORDS[w] ?? ARABIC_WORDS[w.replace(/^(?:ل|لل|ب|و)/u, '')] ?? w, w] as const).filter(([w]) => !STOP.has(w) && w.length > 1);
+  return (clean(text).match(TOKENS) ?? []).map(w => [english(w), w] as const).filter(([w]) => !STOP.has(w) && w.length > 1);
 }
 function words(text: string) {
   return pairs(text).map(([w]) => w);
@@ -48,8 +53,8 @@ async function read(c: AgentContext, name: string, args: unknown = {}): Promise<
   const r = await callTool(c, name, args);
   return r.isError ? null : (r.structuredContent as any)?.result ?? null;
 }
-async function jobsFor(c: AgentContext, statuses: string[]) {
-  const r = await read(c, 'list_work_orders', { status: statuses, sort: 'scheduled_for', dir: 'asc', pageSize: 100 });
+async function jobsFor(c: AgentContext, statuses: string[], dir: 'asc' | 'desc' = 'asc') {
+  const r = await read(c, 'list_work_orders', { status: statuses, sort: 'scheduled_for', dir, pageSize: 100 });
   return (r?.data ?? []) as Job[];
 }
 
@@ -215,13 +220,21 @@ export async function fixedAnswer(c: AgentContext, messages: { role: string; con
     const upcoming = (j: Job) => !!j.scheduled_for && new Date(j.scheduled_for).getTime() > Date.now() - 2 * 3600_000;
     // A named job answers for that job; a plain question lists the visits still to come and work under way.
     const found = visit.what ? matching(jobs, visit.what, arabic) : jobs.filter(j => upcoming(j) || j.status === 'in_progress').sort((a, b) => Number(upcoming(b)) - Number(upcoming(a)));
-    if (visit.what && !found.length) return { reply: t('No matching job was found.'), localized: true };
-    if (!found.length) return { reply: t('No visit booked yet.'), localized: true };
     const when = (v: string) => formatInLang(new Date(v), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: who.timezone }, lang, lang);
     const fill = (key: string, v: Record<string, string>) => t(key).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+    if (visit.what && !found.length) {
+      // The named job may already be finished: say so with its last visit, latest first, instead of "not found".
+      const finished = matching(await jobsFor(c, ['done'], 'desc'), visit.what, arabic).slice(0, 3);
+      if (!finished.length) return { reply: t('No matching job was found.'), localized: true };
+      const past = (j: Job) => !!j.scheduled_for && new Date(j.scheduled_for).getTime() <= Date.now();
+      return { reply: finished.flatMap(j => [jobChoice(j, title(j), ar), !past(j) ? t('This job is finished.') : j.assignee_name ? fill('This job is finished. The visit was on {when} with {name}.', { when: when(j.scheduled_for!), name: j.assignee_name }) : fill('This job is finished. The visit was on {when}.', { when: when(j.scheduled_for!) })]).join('\n'), localized: true };
+    }
+    if (!found.length) return { reply: t('No visit booked yet.'), localized: true };
     const lines = found.slice(0, 3).flatMap(j => {
       const sep = ar ? '، ' : ', ';
-      const said = !upcoming(j) && j.status === 'in_progress' ? `${t('In progress')}${j.assignee_name ? `${sep}${j.assignee_name}` : ''}` : !upcoming(j) ? t('No visit booked yet.') : j.assignee_name ? fill('The visit is on {when} with {name}.', { when: when(j.scheduled_for!), name: j.assignee_name }) : fill('The visit is on {when}. No technician yet.', { when: when(j.scheduled_for!) });
+      // Work under way, or a booked time that has passed: the status, the technician and the visit time on the job.
+      const now = `${t(j.status === 'in_progress' ? 'In progress' : 'Scheduled')}${j.assignee_name ? `${sep}${j.assignee_name}` : ''}${j.scheduled_for ? `. ${t('Visit')}: ${when(j.scheduled_for)}` : ''}`;
+      const said = !upcoming(j) && (j.status === 'in_progress' || (j.status === 'scheduled' && !!j.scheduled_for)) ? now : !upcoming(j) ? t('No visit booked yet.') : j.assignee_name ? fill('The visit is on {when} with {name}.', { when: when(j.scheduled_for!), name: j.assignee_name }) : fill('The visit is on {when}. No technician yet.', { when: when(j.scheduled_for!) });
       return [jobChoice(j, title(j), ar), said];
     });
     return { reply: lines.join('\n'), localized: true };

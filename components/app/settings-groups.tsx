@@ -38,6 +38,11 @@ function Row({ href, label, line }: { href: string; label: string; line?: string
   return <Link className="list-row" href={href}><span className="list-row-main"><span className="list-row-title">{label}</span>{line && <span className="list-row-meta">{line}</span>}</span><ChevronRight className="directional-icon" aria-hidden="true" /></Link>;
 }
 
+/** Spreadsheet import. In Company for the owner and admin; supervisors and office staff have no Company group, so it sits in You. */
+function ImportRow() {
+  return <Row href="/import" label="Add from Excel" line="Excel or CSV file, up to 500 rows" />;
+}
+
 function YouGroup() {
   const { member } = useApp();
   return <>
@@ -45,7 +50,7 @@ function YouGroup() {
     {member?.role === 'client' && member.client_kind === 'household' && <Card><HomeAddress base={`/api/workspaces/${member.workspace_id}`} /></Card>}
     <Card><PushSettings /></Card>
     <Card><Appearance /></Card>
-    <Card><nav className="list" aria-label="You"><Row href="/settings/you/data" label="Your data" line="Download your records or ask to delete your account." /></nav></Card>
+    <Card><nav className="list" aria-label="You"><Row href="/settings/you/data" label="Your data" line="Download your records or ask to delete your account." />{member?.role === 'staff' && <ImportRow />}</nav></Card>
   </>;
 }
 
@@ -67,7 +72,7 @@ function CompanyGroup() {
     <Card><CompanySettings base={base} admin /></Card>
     <Card><VisitChargeSettings base={base} /></Card>
     <Card><ChecklistSettings base={base} /></Card>
-    <Card><nav className="list" aria-label="Company"><Row href="/settings/company/documents" label="Company documents" line="Licences, insurance and permits." /><Row href="/settings/company/history" label="Change history" line="See every change anyone made, newest first." /></nav></Card>
+    <Card><nav className="list" aria-label="Company"><Row href="/settings/company/documents" label="Company documents" line="Licences, insurance and permits." /><Row href="/settings/company/history" label="Change history" line="See every change anyone made, newest first." /><ImportRow /></nav></Card>
     <Card><details className="more-options"><summary>More options</summary><ListingSettings base={base} /></details></Card>
     {member?.is_owner && <Card><OwnerSettings base={base} /></Card>}
   </>;

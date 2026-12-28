@@ -145,8 +145,10 @@ for(const code of ['en-IN','ar-AE']){
   ].map(event=>notificationTemplate({...event,timeline:true,work_order_id:'order',work_order_title:'Original title',scheduled_for:'2026-11-13T09:00:00Z',after_photos:3,timezone:'Asia/Dubai'},true));
   fixture({timeline:notices.map((message_template,index)=>({id:String(index),kind:index===2?'price_change':'status_changed',actor_id:'user',created_at:'2026-11-12T11:00:00Z',body:'Waiting for the client',message_template}))});
   const history=historyDocument(render(<WorkOrderDetail id="order"/>,'client')).querySelector('.timeline')!;
-  expect(history.querySelector('a')?.getAttribute('href')).toBe('/work-orders/order#photos');
+  // The saved notice keeps its photos link for the notifications list. The history, already on the job, adds no link or label after it.
+  expect(notices[1].photoLink).toBe('/work-orders/order#photos');expect(history.querySelector('a')).toBeNull();
   const text=history.textContent!;
+  for(const line of history.querySelectorAll('li strong'))expect(line.textContent).not.toMatch(/(?:Photos|الصور)\s*$/);
   expect(text).not.toMatch(/[<{]/);
   for(const notice of notices)for(const part of (state.words[notice.key]??notice.key).split(/\{[a-z_]+\}/).filter(part=>/\p{L}/u.test(part)))expect(text).toContain(part);
   if(code==='ar-AE')expect(text).not.toMatch(/booked|done|price|Friday|November/);

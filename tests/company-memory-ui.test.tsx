@@ -33,7 +33,7 @@ async function click(text: string, scope: ParentNode = document) {
 
 it('shows evidence and count, and submits a small correction through the approval path', async () => {
   await render();
-  expect(host.textContent).toContain(lesson.body); expect(host.textContent).toContain('Recorded instruction'); expect(host.textContent).toContain('Sam'); expect(host.textContent).toContain('2026-10-23'); expect(host.querySelector('dd[data-no-translate]')?.textContent).toBe('3');
+  expect(host.textContent).toContain(lesson.body); expect(host.textContent).toContain('Saved instruction'); expect(host.textContent).toContain('Sam'); expect(host.textContent).toContain('Oct 23, 2026'); expect(host.textContent).not.toContain('2026-10-23'); expect(host.querySelector('dd[data-no-translate]')?.textContent).toBe('3');
   expect(host.querySelector('[role="switch"]')).toBeNull();
   await click('Edit');
   const textarea = host.querySelector('textarea')!;
@@ -101,6 +101,7 @@ it('uses Gulf Arabic and RTL while keeping authored evidence intact at a narrow 
   await act(async () => root.render(<><CompanyMemory/><Translator/></>));
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 180)); });
   expect(document.documentElement.dir).toBe('rtl'); expect(host.textContent).toContain('ما تعلّمه المساعد'); expect(host.textContent).toContain(lesson.body); expect(host.textContent).toContain('Sam');
+  expect(host.textContent).toContain('تعليمات محفوظة'); expect(host.querySelector('time')?.textContent).toContain('أكتوبر'); expect(host.textContent).not.toMatch(/2026-10-23|Oct/);
   expect(host.textContent).toContain('أمور طلب فريقك من المساعد أن يتذكرها.');
   expect(host.textContent).not.toContain('Agent');
   expect(fetcher.mock.calls).toHaveLength(1);

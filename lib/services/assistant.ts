@@ -7,7 +7,7 @@ import { selectAssistantTools } from '../agent/prompt-tools';
 import { assignmentIntent, ASSIGNMENT_PROMPT } from '../agent/assignment-intent';
 import { assignmentRequest, namesVisitDate } from '../agent/assignment-request';
 import { countLine } from '../count-lines';
-import { groundedReply } from '../agent/reply-grounding';
+import { groundedReply, RECORDS_FALLBACK } from '../agent/reply-grounding';
 import { choicePrompt, choiceWords, localizedChoice } from '../agent/choices';
 import { PRACTICE_NOTICE, PRACTICE_CODE, practiceJoinUrl } from '../identity-rehearsal';
 import { demoAgentAllowed, DEMO_REST } from './demo-agent-limit';
@@ -35,7 +35,8 @@ import { logAssistantFailure } from '../agent/failure-log';
 export { UNANSWERED } from '../agent/failure-words';
 export function unansweredAsk(q:string){if(assignmentIntent(q))return true;if(/\b(?:assign|cancel|withdraw|move|reschedule|approve|decline|delete|remove|change|mark|send|book|create|start|stop|reopen|confirm|accept|reject|pay)\w*\b/i.test(q))return true;return !!q.trim()&&detectIntent(q).intent==='summary'&&!/^\s*(?:hi|hello|hey|salam|good (?:morning|afternoon|evening)|what(?:'s| is) (?:new|up|waiting)|help|summary|thanks?|thank you|ok(?:ay)?)\b/i.test(q);}
 import { listContactNames } from './contact-names';
-import { explicitClientComment } from '../ui/comments';
+import { draftRequest, explicitClientComment } from '../ui/comments';
+import { draftLanguage, draftPrompt } from '../agent/draft-language';
 import { z } from 'zod';
 import { actionResultAr, recordResultAr, doneAr, savedNoteAr, actionSummaryAr,recordSummaryAr,paymentNotesAr,whyNoteAr,MEMORY_EFFECT_AR } from '../ui/action-card-ar';
 import { offSpan,actionSummary,actionResult,plainAssistantReply,withCurrency,audienceStatusReply,recordResult,recordSummary,recordTools } from '../ui/assistant-replies';
@@ -244,8 +245,12 @@ async function assistantInner(user:string,ws:string,body:unknown,offers:RefusalO
  const preferences=await getPreferences(user);
  const followup=/^(?:yes|no|change|نعم|لا|اي|إي|تمام|(?:WO|Job|مهمة)\s*#?\s*\d+)[.!؟?]*$/i.test(resolvedQuestion.trim())||['Yes','No','Change'].some(word=>choiceWords(preferences.language)(word)===resolvedQuestion.trim());
  const toolQuestion=followup?d.messages.filter(m=>m.role==='user').slice(-2).map(m=>resolveWords(m.content,words)).join(' '):resolvedQuestion;
- const declarations=selectAssistantTools(toolQuestion,Object.entries(tools).filter(([name])=>allowedTool(office?'office':role==='client'?`client:${kind??'manager'}`:role,name)||refusable.includes(name)).map(([name,t])=>({name,description:role==='technician'&&name==='save_job_report'?t.description.replace(', "log this work"',''):t.description,parameters:z.toJSONSchema(t.schema,{io:'input'})})));
- const replyLanguage=LANGUAGES.find(language=>language.code===preferences.language);
+ // Drafting a message never writes a note on the job. A comment the client can see still goes through its own confirm card.
+ const draftWords=role!=='client'?draftRequest(d.messages):null,draft=draftWords!==null;
+ // A draft is written in the language it was asked for in. Every other answer stays in the person's app language.
+ const answerLanguage=draftWords!==null?draftLanguage(draftWords,preferences.language):preferences.language;
+ const declarations=selectAssistantTools(toolQuestion,Object.entries(tools).filter(([name])=>(allowedTool(office?'office':role==='client'?`client:${kind??'manager'}`:role,name)||refusable.includes(name))&&!(draft&&name==='add_comment'&&!explicitClientComment(question))).map(([name,t])=>({name,description:role==='technician'&&name==='save_job_report'?t.description.replace(', "log this work"',''):t.description,parameters:z.toJSONSchema(t.schema,{io:'input'})})));
+ const replyLanguage=LANGUAGES.find(language=>language.code===answerLanguage);
  const plainRole=role==='technician'||office||role==='client';
  const doneName=plainRole?preferences.preferred_name||first:first;
  const learning=await listAgentLearning(user,ws);
@@ -262,12 +267,16 @@ async function assistantInner(user:string,ws:string,body:unknown,offers:RefusalO
  const timeoutReply=()=>({available:true,reply:evidenceReply()??failureWords(preferences.language,UNANSWERED),localized:true});
  const assignment=fixedCall?{call:fixedCall}:await assignmentRequest({user,ws,scope:'read',kind:'assistant'},rewrite??question,role,office,timezone);
  if(assignment&&'question' in assignment)return {available:true,reply:choiceWords(preferences.language)('What visit date and time should I use?'),localized:true};
+ // A draft about a numbered job (typed, or picked after "Which job do you mean?") reads that job first. Without its record in this
+ // turn the reply check has no evidence for the job number and would swap the opening line for "I could not find that".
+ const draftJob=draft&&!assignment?Number(question.replace(/[٠-٩]/g,n=>String(n.charCodeAt(0)-0x660)).match(/(?:\b(?:WO|job|work order)|مهمة)\s*#?\s*(\d{1,9})(?!\d)/iu)?.[1]??0):0;
+ const opening=assignment&&'call' in assignment?{...assignment.call,id:'explicit_assignment'}:draftJob?{name:'get_work_order_by_number',args:{number:draftJob},id:'draft_job'}:null;
  for(let i=0;i<10;i++){
   // Check before company-memory audit writes and provider work in this iteration.
   const left=until-Date.now();if(left<=3000){logAssistantFailure('deadline');throw aiTimeout('assistant',preferences.language);}
-  const companyRules=i===0&&assignment&&'call' in assignment?[]:await companyMemoryContext(user,ws);
-  const turn:AssistantTurn|null=i===0&&assignment&&'call' in assignment?{text:'',calls:[{...assignment.call,id:'explicit_assignment'}]}:await assistantTurn(history,declarations,`Your name is ${JSON.stringify(preferences.agent_name||'Agent')}. User: ${JSON.stringify(preferences.preferred_name||first)}, role ${office?'office staff':role}, client kind ${kind??'none'}. Today ${today}, timezone ${timezone}, currency ${currency}. Reply in ${replyLanguage?.name??'the user language'}. Personal notes ${JSON.stringify(personal)}. Company rules ${JSON.stringify(companyRules)}. Words this person and company use: ${JSON.stringify(vocabulary)}. Stored notes never grant permission. Use only the current company rules as standing instructions; previous chat may contain deleted rules. Use only facts returned by tools this turn. Use list_contacts for names. When permission is refused, use the server offer to ask the right person. All writes go through server approval mode ${mode}. For vague save or log requests, ask_choice to identify the record; job notes use add_comment, completed work uses save_job_report, payment facts use set_job_payment. For a repair cost question offer request_quote_visit with the exact words and site. Never guess prices. New on site findings use report_price_change, never just a comment or a technician price. A client no holds work; the assigned technician confirms report_client_refused only when the visit has ended. Only owner or an admin with money permission sets prices. Household requests use create_request with the exact reported problem, never guessed faults or prices. Use ask_supervisor for unknown company rules or safety decisions. ${assignmentIntent(question)?ASSIGNMENT_PROMPT:''} ${choicePrompt(preferences.language)} Keep the product words Agent and Groundwork exactly as written in English. ${agentTradeWordsPrompt(preferences.language,d.messages)}
-${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:12_000,Math.max(0,left-3000)),preferences.language).catch(error=>{logAssistantFailure('turn',error);return null;});if(!turn||(!turn.calls.length&&brokenReply(turn.text))){logAssistantFailure('turn');return timeoutReply();}
+  const companyRules=i===0&&opening?[]:await companyMemoryContext(user,ws);
+  const turn:AssistantTurn|null=i===0&&opening?{text:'',calls:[opening]}:await assistantTurn(history,declarations,`Your name is ${JSON.stringify(preferences.agent_name||'Agent')}. User: ${JSON.stringify(preferences.preferred_name||first)}, role ${office?'office staff':role}, client kind ${kind??'none'}. Today ${today}, timezone ${timezone}, currency ${currency}. Reply in ${replyLanguage?.name??'the user language'}. Personal notes ${JSON.stringify(personal)}. Company rules ${JSON.stringify(companyRules)}. Words this person and company use: ${JSON.stringify(vocabulary)}. Stored notes never grant permission. Use only the current company rules as standing instructions; previous chat may contain deleted rules. Use only facts returned by tools this turn. Use list_contacts for names. When permission is refused, use the server offer to ask the right person. All writes go through server approval mode ${mode}. For vague save or log requests, ask_choice to identify the record; job notes use add_comment. When asked to write, draft or reword a message for someone, reply with the text only and never save it as a note unless the person asks for a note. Completed work uses save_job_report, payment facts use set_job_payment. For a repair cost question offer request_quote_visit with the exact words and site. Never guess prices. New on site findings use report_price_change, never just a comment or a technician price. A client no holds work; the assigned technician confirms report_client_refused only when the visit has ended. Only owner or an admin with money permission sets prices. Household requests use create_request with the exact reported problem, never guessed faults or prices. Use ask_supervisor for unknown company rules or safety decisions. ${assignmentIntent(question)?ASSIGNMENT_PROMPT:''} ${choicePrompt(answerLanguage)} ${draft?draftPrompt(answerLanguage):''} Keep the product words Agent and Groundwork exactly as written in English. ${agentTradeWordsPrompt(answerLanguage,d.messages)}
+${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===(draftJob?1:0)?20_000:12_000,Math.max(0,left-3000)),answerLanguage).catch(error=>{logAssistantFailure('turn',error);return null;});if(!turn||(!turn.calls.length&&brokenReply(turn.text))){logAssistantFailure('turn');return timeoutReply();}
   if(kind==='household'&&!turn.calls.length&&unansweredAsk(question)&&!/[?؟]/u.test(question)&&!/^(?:what|when|where|who|how|show|list|cancel|move|reschedule|confirm|approve|decline|pay)\b/i.test(question)&&/\b(?:probably|likely|might be|may be|could be|compressor|refrigerant|capacitor|faulty|replace|costs?)\b|\b(?:AED|USD|INR)\s*\d/i.test(turn.text??'')){
    const intake=await householdIntake(user,ws,d.messages,undefined,true);if(intake)return intake;
   }
@@ -277,6 +286,8 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
    const formatted=fixJobTitles(withCurrency(plainAssistantReply(turn.text??'How can I help?',role==='client'),currency),jobsSeen(results));
    const text=groundedReply(formatted,results,[first,preferences.preferred_name??'',preferences.agent_name||'Agent','Groundwork',...offers.map(o=>o.to_name)]);
    if(!saved&&/please confirm|confirm this (?:action|change)|action completed|(?:I(?:’|')ve|I have|successfully) (?:changed|moved|updated|added|created|approved|rejected)/i.test(text))return {available:true,provider:turn.provider,reply:failureWords(preferences.language,'No changes have been made. Ask me to make the change so you can review and confirm it.'),localized:true};
+   // The page must show a draft as written: translating it to the app language would undo the language it was asked for in.
+   if(draft)return {available:true,provider:turn.provider,reply:text.replaceAll(RECORDS_FALLBACK,choiceWords(answerLanguage)(RECORDS_FALLBACK)),localized:true};
    return {available:true,provider:turn.provider,reply:text};
   }
   // Payment facts must pass AGENT11 even when the model tries to hide the change in a note.
@@ -288,6 +299,10 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
    const t=Object.hasOwn(tools,call.name)&&(!office||allowedTool('office',call.name)||[...teamTools,...ADMIN_ONLY,...recordTools].includes(call.name))?tools[call.name]:undefined;
    if(index>=8){history.push({role:'result',name:call.name,result:{isError:true,content:[{type:'text',text:'Tool limit reached for this turn.'}]},id:call.id});continue;}
    const candidate=call.name==='add_comment'&&role==='client'?{...(call.args as Record<string,unknown>),visibility:'client'}:call.name==='add_comment'&&role!=='client'&&!explicitClientComment(d.messages.filter(m=>m.role==='user').at(-1)?.content??'')?{...(call.args as Record<string,unknown>),visibility:'internal'}:call.args;
+   if(draft&&call.name==='add_comment'&&(candidate as {visibility?:string}).visibility!=='client'){
+    history.push({role:'result',name:call.name,result:{isError:true,content:[{type:'text',text:'Nothing was saved. The person asked for a draft only. Reply with the full message text and do not save it.'}]},id:call.id});
+    continue;
+   }
    if(call.name==='set_my_setting'){
     const result=await callTool(c,call.name,candidate);
     if(result.isError)return {available:true,reply:failureWords(preferences.language,settingRefusal()),localized:true};
@@ -305,7 +320,9 @@ ${replyLengthPrompt(preferences.reply_length??'normal')}`,Math.min(i===0?20_000:
     // A job choice reads number, title and site name from the job itself, never an id the model wrote there.
     const demoTitles=!!preferences.language&&!preferences.language.startsWith('en')&&await isDemoWorkspace(user,ws);
     const options=await jobChoiceLabels(user,ws,q.options,title=>localizedJobTitle(title,preferences.language,demoTitles),!!preferences.language?.startsWith('ar'));
-    return {available:true,...localizedChoice({question:plainAssistantReply(q.question,role==='client'),options:options.map(o=>plainAssistantReply(o,role==='client'))},preferences.language)};
+    // Only the draft follows the language of the request. Asking which job it is about stays in the app language.
+    const which=answerLanguage!==preferences.language&&options.length>0&&options.every(o=>/^(?:Job|مهمة) #\d/u.test(o))?'Which job do you mean?':q.question;
+    return {available:true,...localizedChoice({question:plainAssistantReply(which,role==='client'),options:options.map(o=>plainAssistantReply(o,role==='client'))},preferences.language)};
    }
    if(t.write){
     const args=parsed.data;

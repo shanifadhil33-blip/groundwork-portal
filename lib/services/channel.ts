@@ -7,6 +7,8 @@ import { requiredEnv } from '../env';
 import { phoneKey } from '../phone-key';
 import { CHANNEL_REPLIES, replyButtons, reviewReply, routeChannel, type ChannelPerson } from '../whatsapp-channel';
 import { intakeWhatsApp } from './whatsapp';
+import { emergencyLanguage, safetyLine } from '../emergency';
+import { choiceWords } from '../agent/choices';
 import { allowTeam, inWorkspace, uuid } from './shared';
 
 const inbound = z.object({
@@ -42,6 +44,9 @@ export async function answerChannel(actor: string, ws: string, body: unknown) {
   ]), actor);
   if (route.kind === 'review') {
     if (route.reason !== 'empty' && route.text) await intakeWhatsApp(actor, ws, { from: message.from, name: message.name, text: route.text, media: [] });
+    // An emergency from any number gets the safety line, in the sender's language. The alert went out with the request above.
+    const safety = safetyLine(route.text);
+    if (safety) return { text: [safety, 'The emergency alert was sent to the supervisors and admins.'].map(choiceWords(emergencyLanguage(route.text))).join('\n\n'), buttons: [] as ReturnType<typeof replyButtons> };
     return { text: reviewReply(route, message.name), buttons: [] as ReturnType<typeof replyButtons> };
   }
   if (route.kind === 'confirm' && route.decision === 'change') {

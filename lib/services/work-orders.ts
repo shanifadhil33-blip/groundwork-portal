@@ -157,7 +157,7 @@ export async function getWorkOrder(user:string,ws:string,id:string) {
    order.timeline=order.timeline.map((event:Record<string,any>)=>{
     const scheduled=event.details?.scheduled_for??order.timeline.filter((e:Record<string,any>)=>e.kind==='schedule_changed'&&new Date(e.created_at)<=new Date(event.created_at)).at(-1)?.details?.scheduled_for??order.scheduled_for;
     const firstBooking=event.kind==='schedule_changed'&&!order.timeline.some((e:Record<string,any>)=>e.kind==='schedule_changed'&&new Date(e.created_at)<new Date(event.created_at));
-    return {...event,message_template:notificationTemplate({...event,...(firstBooking?{kind:'status_changed',to_status:'scheduled'}:{}),timeline:true,work_order_title:event.work_order_title??order.title,work_order_id:order.id,scheduled_for:scheduled,after_photos:order.after_photos,timezone:order.timezone},true)};
+    return {...event,message_template:notificationTemplate({...event,...(firstBooking?{kind:'status_changed',to_status:'scheduled'}:{}),timeline:true,work_order_title:order.title??event.work_order_title,work_order_id:order.id,scheduled_for:scheduled,after_photos:order.after_photos,timezone:order.timezone},true)};
    });
   }
   if(c.role==='client'){for(const key of CLIENT_HIDDEN_SITE)delete order.site?.[key];for(const key of CLIENT_HIDDEN_CLIENT)delete order.client?.[key];}

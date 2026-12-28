@@ -15,8 +15,9 @@ export async function createSuggestion(user:string,ws:string,body:unknown,source
  await inWorkspace(user,ws,async c=>checkTenantInput(c,body));
  const data=normalizeTenant(suggestionInput.parse(body));
  if(household)Object.assign(data,householdFields(household.words,household.where,household.since,data));
- const emergency=emergencyHandled?null:await reportEmergency(user,ws,`${data.title} ${data.problem}`,{site_id:data.site_id,work_order_id:data.from_work_order_id,title:data.title,tenant:tenantValues(data)});
- if(emergency)return {...(emergency.request??emergency.job??{}),...emergency};
+ const emergency=emergencyHandled?null:await reportEmergency(user,ws,`${data.title} ${data.problem}`,{site_id:data.site_id,work_order_id:data.from_work_order_id,title:data.title,tenant:tenantValues(data),...(intake?{prepareCard:false}:{})});
+ // A WhatsApp message has no job card to confirm, so after the alert it is also filed as an urgent request to approve.
+ if(emergency&&!(intake&&emergency.kind))return {...(emergency.request??emergency.job??{}),...emergency};
  if(detectEmergency(`${data.title} ${data.problem}`))(data as {priority?:string}).priority='urgent';
  return inWorkspace(user,ws,async c=>{
   if(intake||source==='whatsapp')allowTeam(c);

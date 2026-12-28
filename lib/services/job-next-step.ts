@@ -12,6 +12,10 @@ const input = z.object({ action:z.enum(['follow_up','part_arrived','no_access','
 type Action = z.infer<typeof input>;
 const denied=()=>new ApiError(403,'forbidden','You cannot make this change on this job.');
 const labels={fixed:'Ask the client to sign off',temporary:'Book a follow up visit',needs_part:'Prepare a follow up visit',cant_fix:'The supervisor will call the client.'};
+/** The next step in the reader's own terms: the team is told what to do with the client, the client what to do himself. */
+export function nextStepLabel(team:boolean,outcome:string|null|undefined):string|null {
+ return team?labels[outcome as keyof typeof labels]??null:outcome==='fixed'?'Review the work and sign off':null;
+}
 export async function reportNextNotice(db:PoolClient,ws:string,user:string,job:any,outcome:string) {
  if(outcome==='temporary'||outcome==='needs_part')await db.query(`INSERT INTO job_suggestions(workspace_id,source,sender_user_id,sender_name,client_id,site_id,from_work_order_id,report_follow_up_of,title,problem,priority,preferred_technician_id,tenant_unit,tenant_name,tenant_phone)
  VALUES($1,'agent',$2,(SELECT coalesce(name,'Team member') FROM users WHERE id=$2),$3,$4,$5,$5,$6,$7,$8,$9,$10,$11,$12)
@@ -78,7 +82,7 @@ export async function jobNextStep(user:string,ws:string,id:string) {
   const draft=(await db.query("SELECT id,status FROM job_suggestions WHERE workspace_id=$1 AND report_follow_up_of=$2",[ws,id])).rows[0]??null;
   const visits=(await db.query('SELECT id,visited_at,photo_id,rebooked_at FROM job_visits WHERE workspace_id=$1 AND work_order_id=$2 ORDER BY visited_at DESC',[ws,id])).rows;
   const canBook=await canBookReturn(c,job,visits);
-  return {title:job.title as string,label:team||assigned?labels[job.report_outcome as keyof typeof labels]??null:job.report_outcome==='fixed'?labels.fixed:null,
+  return {title:job.title as string,label:nextStepLabel(team||assigned,job.report_outcome),
    outcome:team||assigned?job.report_outcome:null,part:team||assigned?job.report_part:null,follow:team||assigned?follow:null,
    can_follow:team&&!follow&&draft?.status==='pending'&&['temporary','needs_part'].includes(job.report_outcome),
    can_arrive:(team||assigned)&&job.follow_up_of&&job.status==='waiting_on_parts',

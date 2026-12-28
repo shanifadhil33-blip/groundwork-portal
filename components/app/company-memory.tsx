@@ -2,9 +2,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button, ConfirmDialog, ErrorState } from '../ui';
+import { formatDate } from '../../lib/dates';
 import { request } from '../../lib/ui/api';
 import { useApp } from './context';
 import { useResource } from './resource';
+import { useUiLang } from './use-ui-lang';
 import { LessonsWaiting } from './lessons-waiting';
 
 type Lesson = {
@@ -12,7 +14,7 @@ type Lesson = {
   context_uses: number;
 };
 export function CompanyMemory({ embedded = false }: { embedded?: boolean } = {}) {
-  const { member } = useApp();
+  const { member, workspace } = useApp(), language = useUiLang();
   const allowed = member?.role === 'admin' || (member?.role === 'staff' && member.staff_kind !== 'office');
   const base = member ? `/api/workspaces/${member.workspace_id}` : null;
   const memory = useResource<{ data: Lesson[]; can_edit: boolean }>(allowed && base ? `${base}/company-memory` : null);
@@ -46,7 +48,7 @@ export function CompanyMemory({ embedded = false }: { embedded?: boolean } = {})
               <div className="row"><Button type="submit" busy={busy} disabled={!editing.body.trim() || editing.body.trim() === lesson.body}>Save</Button><Button variant="secondary" disabled={busy} onClick={() => setEditing(null)}>Cancel</Button></div>
             </form> : <p className="company-memory-body" dir="auto" data-no-translate>{lesson.body}</p>}
             <dl className="company-memory-evidence">
-              <div><dt>Why</dt><dd><span>Recorded instruction</span><p dir="auto" data-no-translate>{lesson.recorded_by ?? ''}</p><time data-no-translate dateTime={lesson.created_at}>{lesson.created_at.slice(0, 10)}</time></dd></div>
+              <div><dt>Why</dt><dd><span>Saved instruction</span><p dir="auto" data-no-translate>{lesson.recorded_by ?? ''}</p><time data-no-translate dateTime={lesson.created_at}>{formatDate(lesson.created_at, workspace?.timezone, false, language)}</time></dd></div>
               <div><dt>Used by the Agent</dt><dd data-no-translate>{lesson.context_uses}</dd></div>
             </dl>
             {memory.data?.can_edit && editing?.id !== lesson.id && <div className="row"><Button variant="secondary" disabled={busy} onClick={() => { setEditing({ id: lesson.id, body: lesson.body }); setNotice(''); }}>Edit</Button><Button variant="secondary" disabled={busy} onClick={() => setRemoving(lesson)}>Delete</Button></div>}
