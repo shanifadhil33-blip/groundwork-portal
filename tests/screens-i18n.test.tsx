@@ -27,6 +27,7 @@ import { DEMO_ROUND_TWO_COPY } from '../lib/demo-round-two-copy';
 import { DUNE_HARBOUR_COPY, duneHarbourTranslations } from '../lib/demo-dune-harbour-copy';
 import { isDemoFixtureCopy } from '../lib/demo-proof-copy';
 import { DEMO_PROOF_COPY } from '../lib/demo-proof-copy';
+import { formatDate } from '../lib/dates';
 import { LANGUAGES } from '../lib/languages';
 import { CHECKLIST_DEFAULTS } from '../lib/job-checklists';
 import { PRICE_HOLD, priceChangeLabel, type PriceChange } from '../lib/price-change';
@@ -152,7 +153,7 @@ it.each(LANGUAGES.flatMap(({code})=>['owner','admin','supervisor'].map(viewer=>(
   if(!isEnglish(code))expect(host.textContent).not.toContain(key);
  }
  const memory=host.querySelector('.company-memory')!;
- expect(memory.textContent).toContain('Ravi');expect(memory.textContent).toContain('2026-10-12');
+ expect(memory.textContent).toContain('Ravi');expect(memory.textContent).toContain(formatDate('2026-10-12T08:00:00.000Z',undefined,false,code));expect(memory.textContent).not.toContain('2026-10-12');
  expect(Array.from(memory.querySelectorAll('dd[data-no-translate]')).map(el=>el.textContent)).toEqual(['8','5','3']);
  const buttons=Array.from(memory.querySelectorAll('button')).map(button=>button.textContent);
  for(const label of ['Edit','Delete']){

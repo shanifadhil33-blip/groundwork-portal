@@ -4,12 +4,16 @@ import { choiceWords } from '../agent/choices';
 import { allowTeam, inWorkspace, uuid } from './shared';
 import { createSuggestion } from './suggestions';
 import { PREVIEW_WORDS } from '../ui/demo-chat';
+import { reportEmergency } from './emergencies';
+import { detectEmergency, emergencyLanguage, isFalseAlarm, safetyLine } from '../emergency';
 
 /**
  * The WhatsApp preview in the demo: a client writes to the company and the Agent answers for the owner.
  * No AI is involved, so it works the same in every language and never stalls. The Agent asks only for
  * what is missing (the place, the problem, the best time), one question at a time, then files a request
- * that waits in Jobs, To approve, with the source WhatsApp.
+ * that waits in Jobs, To approve, with the source WhatsApp. An emergency (lib/emergency.ts) skips the visit questions:
+ * the client gets the safety line, the supervisors get the same alert as in the Agent tab, and the request is filed as
+ * urgent as soon as the place is known.
  */
 
 const step = z.enum(['site', 'problem', 'time', 'confirm']);
@@ -33,7 +37,7 @@ type Site = { id: string; name: string; building: string | null; area: string | 
 const ARABIC_PLACES: [RegExp, string][] = [
   [/البرشاء|البرشا/g, ' al barsha '], [/مرسى دبي|دبي مارينا/g, ' dubai marina '], [/أبراج بحيرات جميرا|ابراج بحيرات جميرا/g, ' jumeirah lake towers '],
   [/مدينة دبي للإعلام|مدينة دبي للاعلام/g, ' dubai media city '], [/القوز/g, ' al quoz '], [/مجمع دبي للاستثمار/g, ' dubai investments park '],
-  [/المجاز/g, ' al majaz '], [/فيلا|الفيلا/g, ' villa '], [/مستودع|المستودع/g, ' warehouse '], [/برج/g, ' tower '],
+  [/المجاز/g, ' al majaz '], [/مارينا [إا]كس?ت?شي?نج/g, ' marina exchange '], [/فيلا|الفيلا/g, ' villa '], [/مستودع|المستودع/g, ' warehouse '], [/برج/g, ' tower '],
 ];
 const ARABIC_DIGITS = /[٠-٩]/g;
 const plain = (s: string) => s.toLowerCase().replace(ARABIC_DIGITS, d => String(d.charCodeAt(0) - 0x0660)).replace(/[’']/g, '').replace(/\s+/g, ' ').trim();
@@ -75,8 +79,9 @@ const FILLER = /^(?:please|pls|thanks|thank you|hi|hello|salam|السلام عل
 const pieces = (text: string) => text.split(/[,،.;؛!?؟\n]+/u).map(p => p.trim()).filter(Boolean);
 /** The words left once the place and any greeting are taken out, for the problem. */
 function problemWords(text: string, sites: Site[], strict: boolean) {
+  const emergency = detectEmergency(text);
   // A piece that names the place counts only when it also says what is wrong ("The AC is not cooling at Warehouse 9").
-  const kept = pieces(text).filter(p => !FILLER.test(plain(p)) && (PROBLEM.test(p) || !strict && !findSites(p, sites).length && !TIME.test(p)));
+  const kept = pieces(text).filter(p => !FILLER.test(plain(p)) && (PROBLEM.test(p) || emergency && detectEmergency(p) || !strict && !findSites(p, sites).length && !TIME.test(p)));
   return kept.join(', ').replace(/^(?:the|my|our)\s+/i, '').replace(/^\p{Ll}/u, c => c.toUpperCase()).slice(0, 2000);
 }
 function timeWords(text: string, strict: boolean) {
@@ -85,23 +90,32 @@ function timeWords(text: string, strict: boolean) {
 }
 const siteLabel = (s: Site) => [s.name, s.area].filter((v, i, a) => v && a.indexOf(v) === i).join(', ');
 
-/** One client message in, one Agent answer out. The state travels with the chat, so the server keeps nothing. */
-export function nextPreviewStep(text: string, state: PreviewState, sites: Site[]): { state: PreviewState; send: true } | { state: PreviewState; say: ('askSite' | 'askProblem' | 'askTime' | 'askSend' | 'notSent' | 'summary')[] } {
+type Say = 'askSite' | 'askProblem' | 'askTime' | 'askSend' | 'notSent' | 'summary';
+/** One client message in, one Agent answer out. The state travels with the chat, so the server keeps nothing.
+ *  send with urgent: an emergency with a known place, filed without asking for a time or a yes. */
+export function nextPreviewStep(text: string, state: PreviewState, sites: Site[]): { state: PreviewState; send: true; urgent: boolean } | { state: PreviewState; say: Say[] } {
   const s: PreviewState = { ...state };
-  if (s.step === 'confirm') {
-    if (YES.test(plain(text))) return { state: s, send: true as const };
-    if (NO.test(plain(text))) return { state: { step: 'site' as const }, say: ['notSent' as const] };
+  // "No, there is smoke now" is news about the problem, not an answer to the question.
+  const emergency = !!detectEmergency(text);
+  if (s.step === 'confirm' && !emergency) {
+    if (YES.test(plain(text))) return { state: s, send: true, urgent: false };
+    if (NO.test(plain(text))) return { state: { step: 'site' }, say: ['notSent'] };
   }
   if (!s.site_id) {
     const found = findSites(text, sites);
     if (found.length === 1) { s.site_id = found[0].id; s.site = siteLabel(found[0]); }
   }
-  if (!s.problem) s.problem = problemWords(text, sites, s.step !== 'problem') || null;
+  if (emergency) {
+    // An emergency that comes up later in the chat goes first in the request.
+    const words = problemWords(text, sites, true) || text;
+    if (!s.problem?.includes(words)) s.problem = [words, s.problem].filter(Boolean).join(', ').slice(0, 2000);
+  } else if (!s.problem) s.problem = problemWords(text, sites, s.step !== 'problem') || null;
+  if (detectEmergency(s.problem)) return s.site_id ? { state: s, send: true, urgent: true } : { state: { ...s, step: 'site' }, say: ['askSite'] };
   if (!s.time) s.time = timeWords(text, s.step !== 'time') || null;
-  if (!s.site_id) return { state: { ...s, step: 'site' as const }, say: ['askSite' as const] };
-  if (!s.problem) return { state: { ...s, step: 'problem' as const }, say: ['askProblem' as const] };
-  if (!s.time) return { state: { ...s, step: 'time' as const }, say: ['askTime' as const] };
-  return { state: { ...s, step: 'confirm' as const }, say: ['summary' as const, 'askSend' as const] };
+  if (!s.site_id) return { state: { ...s, step: 'site' }, say: ['askSite'] };
+  if (!s.problem) return { state: { ...s, step: 'problem' }, say: ['askProblem'] };
+  if (!s.time) return { state: { ...s, step: 'time' }, say: ['askTime'] };
+  return { state: { ...s, step: 'confirm' }, say: ['summary', 'askSend'] };
 }
 
 export async function whatsappPreview(user: string, ws: string, body: unknown) {
@@ -113,8 +127,15 @@ export async function whatsappPreview(user: string, ws: string, body: unknown) {
     return (await c.db.query(`SELECT s.id,s.name,s.building,s.area,s.client_id,s.contact_name,s.contact_phone FROM sites s JOIN clients c ON c.id=s.client_id AND c.workspace_id=s.workspace_id
       WHERE s.workspace_id=$1 AND s.archived_at IS NULL AND c.archived_at IS NULL ORDER BY s.name`, [ws])).rows as Site[];
   });
-  const next = nextPreviewStep(input.answer === 'yes' ? 'yes' : input.answer === 'no' ? 'no' : input.text, input.state, sites);
-  const s: PreviewState = next.state;
+  const words = input.answer ?? input.text, next = nextPreviewStep(words, input.state, sites);
+  const s: PreviewState = next.state, safety = safetyLine(words);
+  // The alert goes out first and does not wait for the place, exactly as in the Agent tab.
+  if (safety || isFalseAlarm(words)) {
+    const alert = await reportEmergency(user, ws, words, { site_id: s.site_id, prepareCard: false });
+    if (!safety) return { reply: t(alert?.reply ?? ''), state: { step: 'site' } };
+  }
+  // An emergency is answered in the language the client wrote it in.
+  const e = choiceWords(emergencyLanguage(safety ? words : s.problem ?? '', lang));
   if ('send' in next) {
     const site = sites.find(x => x.id === s.site_id);
     if (!site || !s.problem) return { reply: t(PREVIEW_WORDS.askSite), state: { step: 'site' } };
@@ -124,9 +145,11 @@ export async function whatsappPreview(user: string, ws: string, body: unknown) {
         ORDER BY (u.name IS NOT DISTINCT FROM $3) DESC, m.created_at LIMIT 1`, [ws, site.client_id, site.contact_name ?? ''])).rows[0]?.user_id ?? null);
     const title = s.problem.split(/[,،.]/u)[0].trim().slice(0, 200) || s.problem.slice(0, 200);
     const made = await createSuggestion(user, ws, { title, problem: s.problem, site_id: site.id, client_id: site.client_id, preferred_window: s.time ?? null }, 'whatsapp', undefined,
-      { name: site.contact_name || 'WhatsApp client', phone: site.contact_phone || 'demo', sender_user_id: sender });
-    return { reply: t(PREVIEW_WORDS.sent), state: { step: 'site' }, sent: { id: (made as { id?: string }).id ?? null } };
+      { name: site.contact_name || 'WhatsApp client', phone: site.contact_phone || 'demo', sender_user_id: sender }, next.urgent);
+    const reply = next.urgent ? [safety && e(safety), e('Your urgent request was sent to the supervisor.')].filter(Boolean).join('\n\n') : t(PREVIEW_WORDS.sent);
+    return { reply, state: { step: 'site' }, sent: { id: (made as { id?: string }).id ?? null } };
   }
+  if (safety) return { reply: [safety, 'The emergency alert was sent to the supervisors and admins.', PREVIEW_WORDS.askSite].map(e).join('\n\n'), state: s };
   const lines = next.say.map(key => key === 'summary'
     ? [`${t(PREVIEW_WORDS.site)}: ${lang === 'ar-AE' ? s.site?.replace(/, /g, '، ') : s.site}`, `${t(PREVIEW_WORDS.problem)}: ${s.problem}`, `${t(PREVIEW_WORDS.time)}: ${s.time}`].join('\n')
     : t(PREVIEW_WORDS[key]));

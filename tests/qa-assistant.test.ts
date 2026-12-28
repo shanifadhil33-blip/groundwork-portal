@@ -40,6 +40,14 @@ it('saves a team note straight away, with no confirmation card, and logs it',asy
  const result=await propose('add_comment',{work_order_id:state.order.id,body,visibility:'client'},'Add an internal note to WO 58');
  expect('pending_action' in result&&result.pending_action).toBeFalsy();expect(state.call).toHaveBeenCalledTimes(1);expect(state.call.mock.calls[0][2]).toMatchObject({visibility:'internal',body});
 });
+it.each(['Write an apology message to the client for WO 58','اكتب رسالة اعتذار للعميل عن المهمة 58'])('a drafted message comes back as text and is never saved as a note: %s',async text=>{
+ const draft='Dear Faisal, we are sorry for the delay with your access reader. The technician will visit tomorrow.';
+ state.turn.mockResolvedValueOnce({calls:[{id:'1',name:'add_comment',args:{work_order_id:state.order.id,body:draft,visibility:'internal'}}],text:''}).mockResolvedValueOnce({calls:[],text:draft});
+ const result=await assistant(user,ws,{messages:[{role:'user',content:text}]});
+ expect('reply' in result?result.reply:'').toBe(draft);expect(result).not.toHaveProperty('pending_action');expect(state.call).not.toHaveBeenCalled();expect(state.actions.size).toBe(0);
+ // The model is not even offered the note tool for a draft.
+ expect(state.turn.mock.calls[0][1].map((d:{name:string})=>d.name)).not.toContain('add_comment');
+});
 it('confirms priority with old/new values, then returns a concrete linked result exactly once',async()=>{
  const proposal=await propose('set_priority',{id:state.order.id,priority:'high',updated_at:'2026-10-11T00:00:00Z'});const pending='pending_action' in proposal?proposal.pending_action:null;expect(pending?.summary).toContain('Normal → High');expect(state.call).not.toHaveBeenCalled();
  const result=await assistant(user,ws,{messages:[],confirm_action_id:pending!.id});expect(('reply' in result?result.reply:'')).toBe(`Done. Changed priority for [Job #58 Test access control reader](/work-orders/${state.order.id}) to High.`);expect(state.call).toHaveBeenCalledTimes(1);expect(state.turn).toHaveBeenCalledTimes(1);

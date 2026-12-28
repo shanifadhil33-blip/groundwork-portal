@@ -221,7 +221,9 @@ export async function fixedAnswer(c: AgentContext, messages: { role: string; con
     const fill = (key: string, v: Record<string, string>) => t(key).replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
     const lines = found.slice(0, 3).flatMap(j => {
       const sep = ar ? '، ' : ', ';
-      const said = !upcoming(j) && j.status === 'in_progress' ? `${t('In progress')}${j.assignee_name ? `${sep}${j.assignee_name}` : ''}` : !upcoming(j) ? t('No visit booked yet.') : j.assignee_name ? fill('The visit is on {when} with {name}.', { when: when(j.scheduled_for!), name: j.assignee_name }) : fill('The visit is on {when}. No technician yet.', { when: when(j.scheduled_for!) });
+      // Work under way, or a booked time that has passed: the status, the technician and the visit time on the job.
+      const now = `${t(j.status === 'in_progress' ? 'In progress' : 'Scheduled')}${j.assignee_name ? `${sep}${j.assignee_name}` : ''}${j.scheduled_for ? `. ${t('Visit')}: ${when(j.scheduled_for)}` : ''}`;
+      const said = !upcoming(j) && (j.status === 'in_progress' || (j.status === 'scheduled' && !!j.scheduled_for)) ? now : !upcoming(j) ? t('No visit booked yet.') : j.assignee_name ? fill('The visit is on {when} with {name}.', { when: when(j.scheduled_for!), name: j.assignee_name }) : fill('The visit is on {when}. No technician yet.', { when: when(j.scheduled_for!) });
       return [jobChoice(j, title(j), ar), said];
     });
     return { reply: lines.join('\n'), localized: true };
